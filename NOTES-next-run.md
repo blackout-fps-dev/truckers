@@ -101,3 +101,19 @@ dash face, not inside it.
 Then give it a binnacle so it reads as recessed rather than pasted on: a dark bezel frame
 around the panel and a hood over the top, both as small boxes in the cab, in the same dark
 plastic material as the dash. Keep the HUD an overlay.
+
+## why it never moved: a floating tractor welded to a buried trailer
+
+From the truckers-29 build log: the truck's box colliders bottom out at y 0.050 while the road
+surface is y 0.020, so the tractor hangs 3 cm in the air touching nothing. The trailer's box
+collider is centred at y 0.60 with height 1.20 on a root at y 0, so its bottom is y 0.000,
+which is 2 cm inside the road. A ConfigurableJoint locks xMotion, yMotion and zMotion between
+them, so the two are one rigid body: the trailer's penetration contact holds the pair up and
+the joint cancels any velocity put on the tractor alone. That is the whole "never falls, never
+moves, throttle ignored" story, with no kinematic flag involved.
+
+Fixed by placing the truck root at the road's own y, offsetting the trailer box by the same
+amount, and driving both bodies together.
+
+Lesson for the wheel-collider pass: a collider that is not exactly on the surface will either
+float or bury, and a joint between the two makes one bad number hide the other.
