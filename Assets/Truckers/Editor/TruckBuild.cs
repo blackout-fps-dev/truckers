@@ -314,7 +314,7 @@ public static class TruckBuild
             sky.SetFloat("_SunSizeConvergence", 6f);
             sky.SetFloat("_AtmosphereThickness", 1.1f);
             sky.SetColor("_SkyTint", new Color(0.46f, 0.58f, 0.78f));
-            sky.SetColor("_GroundColor", new Color(0.62f, 0.55f, 0.42f));
+            sky.SetColor("_GroundColor", new Color(0.82f, 0.76f, 0.64f));
             sky.SetFloat("_Exposure", 1.25f);
             RenderSettings.skybox = sky;
         }
@@ -322,8 +322,8 @@ public static class TruckBuild
         RenderSettings.ambientIntensity = 1.05f;
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = 0.00055f;
-        RenderSettings.fogColor = new Color(0.80f, 0.74f, 0.62f);
+        RenderSettings.fogDensity = 0.00095f;
+        RenderSettings.fogColor = new Color(0.83f, 0.77f, 0.66f);
 
         GameObject lightGo = new GameObject("Sun");
         Light sun = lightGo.AddComponent<Light>();
@@ -547,6 +547,17 @@ public static class TruckBuild
         anchor.transform.SetParent(truckRoot.transform, false);
         anchor.transform.localPosition = truckRoot.transform.InverseTransformPoint(eye);
         anchor.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.14f, 1f), Vector3.up);
+
+        // a soft fill inside the cab, so the dash and the wheel are not lost in shadow
+        GameObject cabLightGo = new GameObject("CabFillLight");
+        cabLightGo.transform.SetParent(truckRoot.transform, false);
+        cabLightGo.transform.localPosition = anchor.transform.localPosition + new Vector3(0f, 0.22f, 0.30f);
+        Light cabLight = cabLightGo.AddComponent<Light>();
+        cabLight.type = LightType.Point;
+        cabLight.range = 2.8f;
+        cabLight.intensity = 0.6f;
+        cabLight.color = new Color(1f, 0.97f, 0.92f);
+        cabLight.shadows = LightShadows.None;
         Debug.Log("TRUCKERS: cockpit eye " + eye);
 
         // ---- trailer ----
