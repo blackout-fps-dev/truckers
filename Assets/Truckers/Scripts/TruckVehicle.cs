@@ -46,6 +46,18 @@ public class TruckVehicle : MonoBehaviour
     float shiftTimer;
     float rpmSmooth;
 
+    // what the rigidbody is actually doing, for the device log
+    public string BodyState()
+    {
+        if (rb == null) return "rb ?";
+        Vector3 v = rb.linearVelocity;
+        return "vel " + v.x.ToString("0.00") + "," + v.y.ToString("0.00") + "," + v.z.ToString("0.00")
+            + " sleep " + (rb.IsSleeping() ? "1" : "0")
+            + " kin " + (rb.isKinematic ? "1" : "0")
+            + " con " + (int)rb.constraints
+            + " pos " + rb.position.x.ToString("0.00") + "," + rb.position.z.ToString("0.00");
+    }
+
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -206,6 +218,8 @@ public class TruckVehicle : MonoBehaviour
                 // mu * g, about 2 m/s2 at the 0.21 combined value, which is more than an honest
                 // loaded truck's 1.15 m/s2 drive, so a force push sits still forever. Drive the
                 // velocity instead, at the same honest rate.
+                // a body that has gone to sleep ignores a velocity assignment: wake it first
+                if (rb.IsSleeping()) rb.WakeUp();
                 float next = fwd + accel * dt;
                 rb.linearVelocity += transform.forward * (next - fwd);
             }

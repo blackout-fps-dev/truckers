@@ -493,6 +493,9 @@ public static class TruckBuild
         truckRb.angularDrag = 2.5f;
         truckRb.interpolation = RigidbodyInterpolation.Interpolate;
         truckRb.centerOfMass = new Vector3(0f, 0.75f, 0.1f);
+        // a sleeping body ignores a velocity assignment, and this rig has no wheel colliders to
+        // keep it awake: disable sleeping outright until the drive is proven
+        truckRb.sleepThreshold = 0f;
 
         // measured off the geometry itself, so nothing depends on the model's own axes
         Bounds tb2 = RendererBounds(model);
@@ -600,6 +603,7 @@ public static class TruckBuild
         trRb.drag = 0.02f;
         trRb.angularDrag = 2.5f;
         trRb.interpolation = RigidbodyInterpolation.Interpolate;
+        trRb.sleepThreshold = 0f;
 
         // the import carries three copies of every wheel (plain, LOD and "moving"); drop the
         // duplicates so they do not z-fight, then sit the deck on the truck's fifth wheel

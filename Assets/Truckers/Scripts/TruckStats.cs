@@ -86,6 +86,7 @@ public class TruckStats : MonoBehaviour
             + " hbk " + (vehicle.handbrake ? "1" : "0")
             + " gear " + vehicle.gear
             + " eng " + (vehicle.engineOn ? "1" : "0")
-            + " rpm " + vehicle.engineRpm.ToString("0");
+            + " rpm " + vehicle.engineRpm.ToString("0")
+            + " | " + vehicle.BodyState();
     }
 }
