@@ -205,3 +205,22 @@ Cost: the cluster is about 1,340 triangles and about 12 draw calls, up from 232 
 
 The dial textures are imported uncompressed with mipmaps, because a compressed 1024 dial turns
 the numerals to mush at the size this is actually seen.
+
+## build 52: the printed face was mirrored, the scale ran backwards, and the glass was a veil
+
+Build 51 put numbers on the dials and a bezel round them, and three things were wrong:
+
+- **Mirrored.** The cluster faces the driver, so its local +X points to the driver's *left*:
+  a texture mapped with `u = 0.5 + x` appears mirror-imaged, and every numeral read backwards.
+  The dial uv is `u = 0.5 - x` now. (Working it through: local (x,y) shows on screen at (-x,y)
+  and samples the texture at dx = -x, so the driver sees the printed face exactly as drawn.)
+- **The scale ran backwards.** `a = 135 - 270*v/vmax` puts zero at the lower right and full
+  scale at the lower left. A gauge reads zero at the lower left and sweeps clockwise, so it is
+  `a = -135 + 270*v/vmax` now, and the needles follow: `rotation = Lerp(-135, 135, t)`, not the
+  negative of it, and the parked pose is -135.
+- **The glass was a grey veil.** A full-face quad at 0.20 alpha with a hard rectangular edge
+  made the cluster look like a grey box and hid the dials. It is a rounded plate the shape of
+  the binnacle now, with a soft glow at the top and one narrow streak, peaking at 0.10 alpha.
+
+Judge a printed dial by reading it in the still: numerals upright, zero at the lower left. A
+symmetric tick pattern will happily look correct while the numbers are upside down.

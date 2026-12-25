@@ -12,9 +12,9 @@ public class TruckCluster3D : MonoBehaviour
     public Transform eye;
 
     public float reach = 0.56f;      // metres in front of the driver's eye
-    public float drop = 0.19f;       // metres below the eye: seen through the top of the wheel
-    public float width = 0.36f;      // real cluster width
-    public float height = 0.20f;
+    public float drop = 0.195f;      // metres below the eye: seen through the top of the wheel
+    public float width = 0.37f;      // real cluster width
+    public float height = 0.21f;
 
     public Texture2D speedFace;      // printed dial faces, made by the build script
     public Texture2D rpmFace;
@@ -60,15 +60,11 @@ public class TruckCluster3D : MonoBehaviour
 
         // ---- the dials ----
         float r = height * 0.40f;
-        speedNeedle = Dial("speed", new Vector2(-width * 0.232f, -height * 0.03f), r, faceSpeedMat, needleMat);
-        rpmNeedle = Dial("rpm", new Vector2(width * 0.232f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
+        speedNeedle = Dial("speed", new Vector2(-width * 0.235f, -height * 0.03f), r, faceSpeedMat, needleMat);
+        rpmNeedle = Dial("rpm", new Vector2(width * 0.235f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
 
         // ---- the glass ----
-        if (glassMat != null)
-        {
-            GameObject g = Quad(root, "glass", Vector2.zero, new Vector2(width * 0.90f, height * 0.88f), glassMat, 0f, GlassZ);
-            g.name = "glass";
-        }
+        if (glassMat != null) Plate("glass", new Vector2(width * 0.47f, height * 0.46f), glassMat, GlassZ);
 
         Debug.Log("TRUCKERS: cluster3d at " + pos + " size " + width + "x" + height
             + " faces " + (speedFace != null ? "speed" : "none") + "/" + (rpmFace != null ? "rpm" : "none")
@@ -86,7 +82,7 @@ public class TruckCluster3D : MonoBehaviour
         pivot.transform.localPosition = new Vector3(centre.x, centre.y, NeedleZ);
         // rest position at the left of the dial, so a still that never runs Update still shows
         // the needles where a parked truck puts them
-        pivot.transform.localRotation = Quaternion.Euler(0f, 0f, 135f);
+        pivot.transform.localRotation = Quaternion.Euler(0f, 0f, -135f);
         GameObject n = Quad(pivot.transform, name + "Needle", Vector2.zero,
             new Vector2(radius * 0.075f, radius * 0.80f), needleMat, 0f, 0f);
         n.transform.localPosition = new Vector3(0f, radius * 0.30f, 0f);
@@ -146,6 +142,36 @@ public class TruckCluster3D : MonoBehaviour
         MakeMesh(name + "Wall", root, wm, mat, z);
     }
 
+    // a flat rounded plate with planar uv, used for the glass
+    void Plate(string name, Vector2 half, Material mat, float z)
+    {
+        Vector2[] o = Superellipse(half.x, half.y, 56, 3.6f);
+        int n = o.Length;
+        Vector3[] v = new Vector3[n + 1];
+        Vector2[] uv = new Vector2[n + 1];
+        v[0] = new Vector3(0f, 0f, 0f);
+        uv[0] = new Vector2(0.5f, 0.5f);
+        for (int i = 0; i < n; i++)
+        {
+            v[i + 1] = new Vector3(o[i].x, o[i].y, 0f);
+            uv[i + 1] = new Vector2(0.5f - o[i].x / (half.x * 2f), 0.5f + o[i].y / (half.y * 2f));
+        }
+        int[] tris = new int[n * 6];
+        for (int i = 0; i < n; i++)
+        {
+            int a = i + 1, b = (i + 1) % n + 1;
+            tris[i * 6] = 0; tris[i * 6 + 1] = a; tris[i * 6 + 2] = b;
+            tris[i * 6 + 3] = 0; tris[i * 6 + 4] = b; tris[i * 6 + 5] = a;
+        }
+        Mesh m = new Mesh();
+        m.name = name;
+        m.vertices = v;
+        m.uv = uv;
+        m.triangles = tris;
+        m.RecalculateNormals();
+        MakeMesh(name, root, m, mat, z);
+    }
+
     // the flared housing: a band from the binnacle's edge leaning forward and outward, which
     // hides the flat edge of the panel and shades it the way a real hood does
     void Housing()
@@ -187,7 +213,9 @@ public class TruckCluster3D : MonoBehaviour
             float a = (i / (float)seg) * Mathf.PI * 2f;
             float c = Mathf.Cos(a), s = Mathf.Sin(a);
             v[i + 1] = new Vector3(c * radius, s * radius, 0f);
-            uv[i + 1] = new Vector2(0.5f + c * uvR, 0.5f + s * uvR);
+            // the cluster faces the driver, so its local +X points to the driver's left: without
+            // this the whole printed face reads mirrored, numbers and all
+            uv[i + 1] = new Vector2(0.5f - c * uvR, 0.5f + s * uvR);
         }
         int[] tris = new int[seg * 6];
         for (int i = 0; i < seg; i++)
@@ -329,7 +357,7 @@ public class TruckCluster3D : MonoBehaviour
         // quad rotated by +a points at (-sin a, cos a), so the needle angle is the negative
         float speedA = Mathf.Lerp(-135f, 135f, Mathf.Clamp01(truck.speedKmh / 120f));
         float rpmA = Mathf.Lerp(-135f, 135f, Mathf.Clamp01(truck.engineRpm / 2400f));
-        speedNeedle.localRotation = Quaternion.Euler(0f, 0f, -speedA);
-        rpmNeedle.localRotation = Quaternion.Euler(0f, 0f, -rpmA);
+        speedNeedle.localRotation = Quaternion.Euler(0f, 0f, speedA);
+        rpmNeedle.localRotation = Quaternion.Euler(0f, 0f, rpmA);
     }
 }
