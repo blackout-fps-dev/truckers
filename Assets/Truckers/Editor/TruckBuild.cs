@@ -376,6 +376,18 @@ public static class TruckBuild
         roadCol.material = roadPhysics;
         groundCol.material = roadPhysics;
 
+        // A box collider on the road is a sledge, not a wheel: its sliding resistance is
+        // mu * m * g, about 25 kN for the 12.5 t pair at 0.21 combined, while the honest drive
+        // of a loaded artic is about 7 kN. A sledge that heavy cannot be pushed by that, and
+        // any velocity put into it is eaten by the contact in the same physics step. Real tyres
+        // roll: their resistance is about 0.01-0.02 of the weight, not a fifth of it. So the
+        // truck and trailer boxes get a rolling surface, and braking, drag and cornering grip
+        // stay in code where they can be honest.
+        PhysicsMaterial rolling = new PhysicsMaterial("TruckRolling");
+        rolling.dynamicFriction = 0.02f;
+        rolling.staticFriction = 0.02f;
+        rolling.frictionCombine = PhysicsMaterialCombine.Minimum;
+
         Material shoulderMat = Mat("Shoulder", new Color(0.52f, 0.47f, 0.38f), 0.06f, 0f);
         MeshObject("ShoulderLeft", BuildRoad(-150f, 7000f, 10f, 2.0f, 0.01f, 8f, -5.6f), shoulderMat, world.transform);
         MeshObject("ShoulderRight", BuildRoad(-150f, 7000f, 10f, 2.0f, 0.01f, 8f, 5.6f), shoulderMat, world.transform);
@@ -538,7 +550,10 @@ public static class TruckBuild
         BoxCollider rb2 = rearBox.AddComponent<BoxCollider>();
         rb2.center = new Vector3(0f, 0.6f, -1.3f);
         rb2.size = new Vector3(2.55f, 1.2f, 1.6f);
-        Debug.Log("TRUCKERS: truck body colliders cab " + cb.center + " " + cb.size + " rear " + rb2.center + " " + rb2.size);
+        cb.material = rolling;
+        rb2.material = rolling;
+        Debug.Log("TRUCKERS: truck body colliders cab " + cb.center + " " + cb.size + " rear " + rb2.center + " " + rb2.size
+            + " | rolling friction " + rolling.dynamicFriction);
 
         TruckVehicle vehicle = truckRoot.AddComponent<TruckVehicle>();
         vehicle.arcade = true;
@@ -647,6 +662,7 @@ public static class TruckBuild
         BoxCollider tbc = trailerBox.AddComponent<BoxCollider>();
         tbc.center = new Vector3(0f, roadY + 0.6f, -5.00f);
         tbc.size = new Vector3(2.44f, 1.2f, 4.4f);
+        tbc.material = rolling;
         Debug.Log("TRUCKERS: trailer body collider " + tbc.center + " " + tbc.size);
 
         GameObject twc = new GameObject("TrailerWheels");
