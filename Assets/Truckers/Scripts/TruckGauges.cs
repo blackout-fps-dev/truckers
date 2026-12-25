@@ -9,7 +9,9 @@ public class TruckGauges : MonoBehaviour
     public TruckCameraRig cameraRig;
     public float widthMeters = 0.86f;
     public float heightMeters = 0.44f;
-    GameObject canvasRoot;
+    public GameObject canvasRoot;
+    public Camera cockpitCamera;
+    bool built;
 
     RectTransform speedNeedle, rpmNeedle;
     Text gearText, speedText, fuelText;
@@ -21,6 +23,14 @@ public class TruckGauges : MonoBehaviour
 
     void Start()
     {
+        BuildNow();
+    }
+
+    // builds the cluster; safe to call again from the editor when rendering a still
+    public void BuildNow()
+    {
+        if (built) return;
+        built = true;
         Build();
     }
 
@@ -139,7 +149,16 @@ public class TruckGauges : MonoBehaviour
         canvasRoot = canvasGo;
         canvasGo.transform.SetParent(transform, false);
         Canvas canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        if (cockpitCamera != null)
+        {
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cockpitCamera;
+            canvas.planeDistance = 0.45f;
+        }
+        else
+        {
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        }
         canvas.sortingOrder = 5;
         CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;

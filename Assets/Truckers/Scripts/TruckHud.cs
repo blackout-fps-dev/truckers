@@ -77,8 +77,20 @@ public class TruckHud : MonoBehaviour
         return b;
     }
 
+    bool built;
+    Text fpsLabel;
+    float fpsAccum;
+    int fpsFrames;
+
     void Start()
     {
+        BuildNow();
+    }
+
+    public void BuildNow()
+    {
+        if (built) return;
+        built = true;
         GameObject canvasGo = new GameObject("HudCanvas");
         canvasGo.transform.SetParent(transform, false);
         Canvas c = canvasGo.AddComponent<Canvas>();
@@ -113,6 +125,7 @@ public class TruckHud : MonoBehaviour
 
         gearLabel = Label(root, "gearBig", "N", new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(220, 70), 44, TextAnchor.MiddleCenter);
         speedLabel = Label(root, "speedHud", "0 km/h", new Vector2(0f, 1f), new Vector2(28, -28), new Vector2(260, 50), 30, TextAnchor.MiddleLeft);
+        fpsLabel = Label(root, "fpsHud", "", new Vector2(0f, 1f), new Vector2(28, -78), new Vector2(260, 40), 22, TextAnchor.MiddleLeft);
         autoLabel = autoBtn.GetComponentInChildren<Text>();
 
         cameraBtn.onClick.AddListener(OnCamera);
@@ -165,5 +178,14 @@ public class TruckHud : MonoBehaviour
             gearLabel.text = !truck.engineOn ? "OFF" : (truck.gear == 0 ? "N" : (truck.gear < 0 ? "R" : truck.gear.ToString()));
         if (speedLabel != null)
             speedLabel.text = Mathf.RoundToInt(truck.speedKmh) + " km/h";
+
+        fpsAccum += Time.unscaledDeltaTime;
+        fpsFrames++;
+        if (fpsAccum >= 0.5f && fpsLabel != null)
+        {
+            fpsLabel.text = Mathf.RoundToInt(fpsFrames / fpsAccum) + " fps";
+            fpsAccum = 0f;
+            fpsFrames = 0;
+        }
     }
 }

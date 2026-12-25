@@ -31,6 +31,7 @@ public static class TruckBuild
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.Refresh();
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            RenderStills();
 
             Directory.CreateDirectory("Builds");
             BuildPlayerOptions opts = new BuildPlayerOptions();
@@ -550,6 +551,7 @@ public static class TruckBuild
         TruckGauges gauges = gaugesGo.AddComponent<TruckGauges>();
         gauges.truck = vehicle;
         gauges.cameraRig = camRig;
+        gauges.cockpitCamera = cock;
 
         GameObject audioGo = new GameObject("TruckAudio");
         audioGo.transform.SetParent(truckRoot.transform, false);
@@ -578,6 +580,80 @@ public static class TruckBuild
         es.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
 
         return scene;
+    }
+
+
+    // ---------------------------------------------------------------- stills
+    // Renders both cameras to PNG inside the build run. This is the in-engine picture:
+    // same scene, same cameras, same materials that go into the APK.
+    static void RenderStills()
+    {
+        Directory.CreateDirectory("Builds");
+        GameObject truck = GameObject.Find("Truck");
+        Camera chase = null, cock = null;
+        foreach (Camera c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+        {
+            if (c.name == "ChaseCamera") chase = c;
+            if (c.name == "CockpitCamera") cock = c;
+        }
+        if (truck == null || chase == null || cock == null)
+        {
+            Debug.LogError("TRUCKERS: could not find the cameras for the stills");
+            return;
+        }
+
+        // chase camera, positioned the way the rig would put it
+        chase.transform.position = truck.transform.TransformPoint(new Vector3(0f, 4.2f, -9.5f));
+        Vector3 look = truck.transform.position + Vector3.up * 1.6f + truck.transform.forward * 8f;
+        chase.transform.rotation = Quaternion.LookRotation(look - chase.transform.position, Vector3.up);
+        RenderCamera(chase, "Builds/still-chase.png", 1280, 720);
+
+        // cockpit camera at the driver's head
+        Transform anchor = GameObject.Find("CockpitAnchor") != null ? GameObject.Find("CockpitAnchor").transform : null;
+        if (anchor != null)
+        {
+            cock.transform.position = anchor.position;
+            cock.transform.rotation = anchor.rotation;
+        }
+        TruckGauges gauges = Object.FindFirstObjectByType<TruckGauges>();
+        if (gauges != null)
+        {
+            gauges.cockpitCamera = cock;
+            gauges.BuildNow();
+            if (gauges.canvasRoot != null) gauges.canvasRoot.SetActive(true);
+        }
+        RenderCamera(cock, "Builds/still-cockpit.png", 1280, 720);
+
+        // a second cockpit frame looking slightly down at the cluster
+        cock.transform.rotation = (anchor != null ? anchor.rotation : cock.transform.rotation) * Quaternion.Euler(16f, 0f, 0f);
+        RenderCamera(cock, "Builds/still-dash.png", 1280, 720);
+
+        // and one from outside, three quarters
+        chase.transform.position = truck.transform.TransformPoint(new Vector3(7.5f, 3.2f, 6.5f));
+        chase.transform.rotation = Quaternion.LookRotation(truck.transform.position + Vector3.up * 1.8f - chase.transform.position, Vector3.up);
+        RenderCamera(chase, "Builds/still-outside.png", 1280, 720);
+    }
+
+    static void RenderCamera(Camera cam, string path, int w, int h)
+    {
+        RenderTexture rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+        RenderTexture prevTarget = cam.targetTexture;
+        bool prevEnabled = cam.enabled;
+        cam.targetTexture = rt;
+        cam.enabled = true;
+        cam.Render();
+        RenderTexture.active = rt;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+        tex.Apply();
+        RenderTexture.active = null;
+        cam.targetTexture = prevTarget;
+        cam.enabled = prevEnabled;
+        File.WriteAllBytes(path, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+        rt.Release();
+        Object.DestroyImmediate(rt);
+        Debug.Log("TRUCKERS: wrote " + path);
     }
 
     static AudioClip LoadClip(string name)
