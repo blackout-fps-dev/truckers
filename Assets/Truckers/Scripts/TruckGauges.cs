@@ -169,37 +169,47 @@ public class TruckGauges : MonoBehaviour
         cg.blocksRaycasts = false;
         cg.interactable = false;
         RectTransform crt = canvasGo.GetComponent<RectTransform>();
-        crt.anchorMin = new Vector2(0.5f, 0f);
-        crt.anchorMax = new Vector2(0.5f, 0f);
-        crt.pivot = new Vector2(0.5f, 0f);
-        crt.anchoredPosition = new Vector2(0f, -185f);
-        crt.localScale = Vector3.one * 0.78f;
-        crt.sizeDelta = new Vector2(512, 262);
+        crt.anchorMin = Vector2.zero;
+        crt.anchorMax = Vector2.one;
+        crt.pivot = new Vector2(0.5f, 0.5f);
+        crt.anchoredPosition = Vector2.zero;
 
-        RectTransform bg = MakeImage(canvasGo.transform, "panel", null, Vector2.zero, new Vector2(500, 250));
+        // the CanvasScaler owns the canvas rect, so the cluster lives on a child that I can
+        // place and size myself: low, in front of the wheel, the way a cluster sits
+        GameObject clusterGo = new GameObject("ClusterRoot", typeof(RectTransform));
+        RectTransform clusterT = clusterGo.GetComponent<RectTransform>();
+        clusterT.SetParent(canvasGo.transform, false);
+        clusterT.anchorMin = new Vector2(0.5f, 0f);
+        clusterT.anchorMax = new Vector2(0.5f, 0f);
+        clusterT.pivot = new Vector2(0.5f, 0f);
+        clusterT.anchoredPosition = new Vector2(0f, 95f);
+        clusterT.sizeDelta = new Vector2(512, 262);
+        clusterT.localScale = Vector3.one * 0.72f;
+
+        RectTransform bg = MakeImage(clusterT, "panel", null, Vector2.zero, new Vector2(500, 250));
         bg.GetComponent<Image>().color = new Color(0.02f, 0.02f, 0.03f, 0.92f);
 
         Sprite dial = DialSprite(128);
-        MakeImage(canvasGo.transform, "speedDial", dial, new Vector2(-118, 8), new Vector2(220, 220));
-        MakeImage(canvasGo.transform, "rpmDial", dial, new Vector2(118, 8), new Vector2(220, 220));
+        MakeImage(clusterT, "speedDial", dial, new Vector2(-118, 8), new Vector2(220, 220));
+        MakeImage(clusterT, "rpmDial", dial, new Vector2(118, 8), new Vector2(220, 220));
 
-        DialNumbers(canvasGo.transform, new Vector2(-118, 8), 82, 6, SpeedMax, 1);
-        DialNumbers(canvasGo.transform, new Vector2(118, 8), 82, 6, RpmMax, 100);
+        DialNumbers(clusterT, new Vector2(-118, 8), 82, 6, SpeedMax, 1);
+        DialNumbers(clusterT, new Vector2(118, 8), 82, 6, RpmMax, 100);
 
-        speedNeedle = MakeNeedle(canvasGo.transform, new Vector2(-118, 8), 96, 4, new Color(1f, 0.85f, 0.2f, 1f));
-        rpmNeedle = MakeNeedle(canvasGo.transform, new Vector2(118, 8), 96, 4, new Color(1f, 0.35f, 0.25f, 1f));
+        speedNeedle = MakeNeedle(clusterT, new Vector2(-118, 8), 96, 4, new Color(1f, 0.85f, 0.2f, 1f));
+        rpmNeedle = MakeNeedle(clusterT, new Vector2(118, 8), 96, 4, new Color(1f, 0.35f, 0.25f, 1f));
 
-        speedText = MakeText(canvasGo.transform, "speed", new Vector2(-118, -58), 30, TextAnchor.MiddleCenter);
+        speedText = MakeText(clusterT, "speed", new Vector2(-118, -58), 30, TextAnchor.MiddleCenter);
         speedText.text = "0";
-        MakeText(canvasGo.transform, "speedUnit", new Vector2(-118, -88), 16, TextAnchor.MiddleCenter).text = "km/h";
-        fuelText = MakeText(canvasGo.transform, "rpmText", new Vector2(118, -58), 22, TextAnchor.MiddleCenter);
+        MakeText(clusterT, "speedUnit", new Vector2(-118, -88), 16, TextAnchor.MiddleCenter).text = "km/h";
+        fuelText = MakeText(clusterT, "rpmText", new Vector2(118, -58), 22, TextAnchor.MiddleCenter);
         fuelText.text = "0 rpm";
 
-        gearText = MakeText(canvasGo.transform, "gear", new Vector2(0, 78), 54, TextAnchor.MiddleCenter);
+        gearText = MakeText(clusterT, "gear", new Vector2(0, 78), 54, TextAnchor.MiddleCenter);
         gearText.text = "N";
         gearText.color = new Color(0.35f, 1f, 0.55f, 1f);
 
-        RectTransform bar = MakeImage(canvasGo.transform, "fuelBar", null, new Vector2(0, -104), new Vector2(300, 12));
+        RectTransform bar = MakeImage(clusterT, "fuelBar", null, new Vector2(0, -104), new Vector2(300, 12));
         bar.GetComponent<Image>().color = new Color(0.14f, 0.15f, 0.17f, 1f);
         fuelFill = MakeImage(bar, "fuelFill", null, Vector2.zero, new Vector2(300, 12));
         fuelFillImage = fuelFill.GetComponent<Image>();
