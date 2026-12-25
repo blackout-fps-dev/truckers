@@ -168,7 +168,7 @@ public class TruckGauges : MonoBehaviour
         crt.sizeDelta = new Vector2(512f, 262f);
         crt.anchoredPosition = Vector2.zero;
         // 512 x 262 canvas units at 0.0008 m per unit is 0.41 m by 0.21 m: a real cluster
-        canvasGo.transform.localScale = Vector3.one * 0.0007f;
+        canvasGo.transform.localScale = Vector3.one * 0.0005f;
 
         // sit it down at the binnacle, not up in the glass: 0.68 m ahead of the eye and 0.39 m
         // below it, facing the driver
@@ -177,9 +177,13 @@ public class TruckGauges : MonoBehaviour
         Quaternion clusterRot;
         if (hasClusterAnchor)
         {
-            // placed from the windscreen's own bounds, so it lands on the dash instead of at a
-            // guessed offset from the driver's eye
+            // placed from the cab geometry, but clamped: the region search can land on the wheel
+            // hub, and a cluster 20 cm from the driver's face is not a cluster
             clusterPos = clusterAnchor;
+            Vector3 fromEye = clusterPos - eye.position;
+            float reach = Vector3.Dot(fromEye, eye.forward);
+            if (reach < 0.45f || reach > 0.85f)
+                clusterPos = eye.position + eye.forward * 0.50f - eye.up * 0.40f;
             Vector3 toEye = eye.position - clusterPos;
             clusterRot = Quaternion.LookRotation(new Vector3(toEye.x, toEye.y * 0.35f, toEye.z).normalized, Vector3.up);
         }
