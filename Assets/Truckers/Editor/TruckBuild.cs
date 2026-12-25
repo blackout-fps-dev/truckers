@@ -853,17 +853,20 @@ public static class TruckBuild
         // just under the driver's line of sight.
         GameObject dashLightGo = new GameObject("DashClusterLight");
         dashLightGo.transform.SetParent(truckRoot.transform, false);
-        Vector3 dlPos = eye + new Vector3(0f, -0.28f, 0.34f);
+        // the wheel is between the eye and the dash, so the light lives past the wheel, close to
+        // the dash face, and is itself hidden behind the rim
+        Vector3 dlPos = eye + new Vector3(0f, -0.40f, 0.72f);
         dashLightGo.transform.position = dlPos;
-        dashLightGo.transform.rotation = Quaternion.LookRotation((eye + new Vector3(0f, -0.42f, 0.72f)) - dlPos, Vector3.up);
+        Vector3 dlTarget = eye + new Vector3(0f, -0.52f, 1.02f);
+        dashLightGo.transform.rotation = Quaternion.LookRotation(dlTarget - dlPos, Vector3.up);
         Light dashLight = dashLightGo.AddComponent<Light>();
         dashLight.type = LightType.Spot;
-        dashLight.spotAngle = 55f;
-        dashLight.range = 1.6f;
-        dashLight.intensity = 2.4f;
+        dashLight.spotAngle = 70f;
+        dashLight.range = 0.9f;
+        dashLight.intensity = 1.6f;
         dashLight.color = new Color(1f, 0.93f, 0.82f);
         dashLight.shadows = LightShadows.None;
-        Debug.Log("TRUCKERS: dash cluster light at " + dlPos + " aimed at " + (eye + new Vector3(0f, -0.42f, 0.72f)));
+        Debug.Log("TRUCKERS: dash cluster light at " + dlPos + " aimed at " + dlTarget);
 
         // ---- gauges, hud, audio ----
         GameObject gaugesGo = new GameObject("Gauges", typeof(RectTransform));
