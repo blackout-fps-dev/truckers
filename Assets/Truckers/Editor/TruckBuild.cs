@@ -234,6 +234,25 @@ public static class TruckBuild
         return b;
     }
 
+    // the model's "glass" group is the headlight glass, not the windscreen, so the binnacle
+    // anchor has to look for the biggest glass panel above the driver's seat
+    static bool WindscreenBounds(GameObject model, float aboveY, out Bounds screen)
+    {
+        screen = new Bounds();
+        bool found = false;
+        float best = 0f;
+        foreach (MeshRenderer r in model.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            string n = r.gameObject.name.ToLower();
+            if (!n.Contains("glass") && !n.Contains("wind") && !n.Contains("screen")) continue;
+            Bounds b = r.bounds;
+            if (b.center.y < aboveY) continue;
+            float vol = b.size.x * b.size.y * b.size.z;
+            if (vol > best) { best = vol; screen = b; found = true; }
+        }
+        return found;
+    }
+
     static void CheckMaterials(GameObject root, string label)
     {
         int bad = 0;
@@ -776,9 +795,18 @@ public static class TruckBuild
         TruckGauges gauges = gaugesGo.AddComponent<TruckGauges>();
         // the binnacle goes where the cab geometry says the dash is: the bottom edge of the
         // windscreen, just behind the glass, at the driver's own x
-        gauges.hasClusterAnchor = true;
-        gauges.clusterAnchor = new Vector3(eye.x, glW.min.y - 0.04f, glW.center.z - 0.10f);
-        Debug.Log("TRUCKERS: cluster anchor " + gauges.clusterAnchor + " | eye " + eye + " | glass min y " + glW.min.y);
+        Bounds ws;
+        if (WindscreenBounds(model, seatTop - 0.2f, out ws))
+        {
+            gauges.hasClusterAnchor = true;
+            gauges.clusterAnchor = new Vector3(eye.x, ws.min.y - 0.02f, ws.center.z - 0.12f);
+            Debug.Log("TRUCKERS: cluster anchor " + gauges.clusterAnchor + " | eye " + eye
+                + " | windscreen center " + ws.center + " size " + ws.size + " min y " + ws.min.y);
+        }
+        else
+        {
+            Debug.Log("TRUCKERS: cluster anchor none found, using the eye offset | eye " + eye);
+        }
         gauges.truck = vehicle;
         gauges.cameraRig = camRig;
         gauges.cockpitCamera = cock;
