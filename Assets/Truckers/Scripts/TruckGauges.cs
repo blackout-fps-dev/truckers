@@ -119,6 +119,20 @@ public class TruckGauges : MonoBehaviour
         return t;
     }
 
+
+    void DialNumbers(Transform parent, Vector2 center, float radius, int steps, float maxValue, int divisor)
+    {
+        for (int i = 0; i <= steps; i++)
+        {
+            float ang = Mathf.Lerp(135f, -135f, (float)i / steps) * Mathf.Deg2Rad;
+            Vector2 pos = center + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * radius;
+            Text t = MakeText(parent, "num", pos, 16, TextAnchor.MiddleCenter);
+            t.text = Mathf.RoundToInt(maxValue * i / steps / divisor).ToString();
+            t.color = new Color(0.82f, 0.85f, 0.88f, 1f);
+            t.rectTransform.sizeDelta = new Vector2(46, 20);
+        }
+    }
+
     void Build()
     {
         GameObject canvasGo = new GameObject("GaugeCanvas");
@@ -148,6 +162,9 @@ public class TruckGauges : MonoBehaviour
         Sprite dial = DialSprite(128);
         MakeImage(canvasGo.transform, "speedDial", dial, new Vector2(-118, 8), new Vector2(220, 220));
         MakeImage(canvasGo.transform, "rpmDial", dial, new Vector2(118, 8), new Vector2(220, 220));
+
+        DialNumbers(canvasGo.transform, new Vector2(-118, 8), 82, 6, SpeedMax, 1);
+        DialNumbers(canvasGo.transform, new Vector2(118, 8), 82, 6, RpmMax, 100);
 
         speedNeedle = MakeNeedle(canvasGo.transform, new Vector2(-118, 8), 96, 4, new Color(1f, 0.85f, 0.2f, 1f));
         rpmNeedle = MakeNeedle(canvasGo.transform, new Vector2(118, 8), 96, 4, new Color(1f, 0.35f, 0.25f, 1f));
