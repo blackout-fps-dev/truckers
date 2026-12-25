@@ -235,3 +235,12 @@ still looked like a boxed-in panel. A superellipse with exponent 3.6 is a rounde
 fog across the top half) and kept one narrow angled streak plus a 0.02 tint. Speedo moved to
 the driver's left and the tacho to the right, which is where the real cab has them: the
 cluster's local +X is the driver's left, so the speedo is the +X dial.
+
+## build 54: separate the faces from the bezel, soften the streak, lift it a little
+
+Build 53 read well but the dial faces were the same value as the panel (10,11,12 against 0.035),
+so the two dials merged into one dark blob instead of reading as two instruments in a housing.
+The faces are 21,22,26 now. The glass streak had a hard edge where it stopped; it is a smooth
+quadratic falloff at 0.105 peak plus a 0.018 tint. Dropped back to 0.196 below the eye so the
+dials clear the wheel's hub, dials at 0.385 of the height and 0.225 of the width apart so both
+fit inside the rim opening, bezel ring wider and brighter.

@@ -12,7 +12,7 @@ public class TruckCluster3D : MonoBehaviour
     public Transform eye;
 
     public float reach = 0.565f;      // metres in front of the driver's eye
-    public float drop = 0.21f;      // metres below the eye: seen through the top of the wheel
+    public float drop = 0.196f;      // metres below the eye: seen through the top of the wheel
     public float width = 0.345f;      // real cluster width
     public float height = 0.20f;
 
@@ -46,7 +46,7 @@ public class TruckCluster3D : MonoBehaviour
         root = go.transform;
 
         panelMat = Mat("ClusterPanel", new Color(0.035f, 0.036f, 0.04f));
-        bezelMat = Mat("ClusterBezel", new Color(0.42f, 0.43f, 0.45f));
+        bezelMat = Mat("ClusterBezel", new Color(0.46f, 0.47f, 0.49f));
         needleMat = Mat("ClusterSpeedNeedle", new Color(1f, 0.80f, 0.15f));
         rpmNeedleMat = Mat("ClusterRpmNeedle", new Color(1f, 0.22f, 0.14f));
         faceSpeedMat = TexMat("ClusterSpeedFace", speedFace);
@@ -59,10 +59,10 @@ public class TruckCluster3D : MonoBehaviour
         Housing();
 
         // ---- the dials ----
-        float r = height * 0.40f;
+        float r = height * 0.385f;
         // the cluster's +X is the driver's left, so the speedo goes at +X
-        speedNeedle = Dial("speed", new Vector2(width * 0.235f, -height * 0.03f), r, faceSpeedMat, needleMat);
-        rpmNeedle = Dial("rpm", new Vector2(-width * 0.235f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
+        speedNeedle = Dial("speed", new Vector2(width * 0.225f, -height * 0.03f), r, faceSpeedMat, needleMat);
+        rpmNeedle = Dial("rpm", new Vector2(-width * 0.225f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
 
         // ---- the glass ----
         if (glassMat != null) Plate("glass", new Vector2(width * 0.455f, height * 0.45f), glassMat, GlassZ);
@@ -75,7 +75,7 @@ public class TruckCluster3D : MonoBehaviour
     Transform Dial(string name, Vector2 centre, float radius, Material faceMat, Material needleMat)
     {
         Disc(root, name + "Face", centre, radius, faceMat, FaceZ);
-        Ring(root, name + "Bezel", centre, radius * 1.02f, radius * 1.12f, bezelMat, BezelZ);
+        Ring(root, name + "Bezel", centre, radius * 1.03f, radius * 1.16f, bezelMat, BezelZ);
         Disc(root, name + "Hub", centre, radius * 0.10f, Mat("ClusterHub", new Color(0.12f, 0.12f, 0.13f)), TickZ);
 
         GameObject pivot = new GameObject(name + "Pivot");
