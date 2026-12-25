@@ -226,10 +226,34 @@ public static class TruckBuild
         return b;
     }
 
+    static void CheckMaterials(GameObject root, string label)
+    {
+        int bad = 0;
+        foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                Material m = mats[i];
+                bool broken = m == null || m.shader == null
+                    || m.shader.name.Contains("InternalErrorShader")
+                    || m.shader.name.Contains("Error");
+                if (!broken) continue;
+                bad++;
+                Debug.LogError("TRUCKERS: broken material on " + label + " / " + r.gameObject.name
+                    + " slot " + i + " material " + (m == null ? "<null>" : m.name)
+                    + " shader " + (m == null || m.shader == null ? "<null>" : m.shader.name));
+            }
+        }
+        Debug.Log("TRUCKERS: material check " + label + " broken " + bad);
+    }
+
     static void ReplaceMaterials(GameObject root, bool fixGlass)
     {
         Shader std = Shader.Find("Standard");
         if (std == null) std = Shader.Find("Legacy Shaders/Diffuse");
+        Debug.Log("TRUCKERS: standard shader " + (std == null ? "<missing>" : std.name)
+            + " glass shader " + (Shader.Find("Truckers/Glass") == null ? "<missing>" : "ok"));
         Shader glass = Shader.Find("Truckers/Glass");
         foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>(true))
         {
@@ -328,6 +352,10 @@ public static class TruckBuild
         MeshCollider roadCol = road.AddComponent<MeshCollider>();
         roadCol.sharedMesh = road.GetComponent<MeshFilter>().sharedMesh;
 
+        Material shoulderMat = Mat("Shoulder", new Color(0.52f, 0.47f, 0.38f), 0.06f, 0f);
+        MeshObject("ShoulderLeft", BuildRoad(-150f, 7000f, 10f, 2.0f, 0.01f, 8f, -5.6f), shoulderMat, world.transform);
+        MeshObject("ShoulderRight", BuildRoad(-150f, 7000f, 10f, 2.0f, 0.01f, 8f, 5.6f), shoulderMat, world.transform);
+
         Material paintMat = Mat("Paint", new Color(0.92f, 0.92f, 0.90f), 0.3f, 0f);
         MeshObject("EdgeLeft", BuildRoad(-150f, 7000f, 10f, 0.10f, 0.035f, 8f, -4.1f), paintMat, world.transform);
         MeshObject("EdgeRight", BuildRoad(-150f, 7000f, 10f, 0.10f, 0.035f, 8f, 4.1f), paintMat, world.transform);
@@ -355,19 +383,27 @@ public static class TruckBuild
 
         // low dunes far from the road
         Material duneMat = Mat("Dune", new Color(0.80f, 0.70f, 0.52f), 0.05f, 0f);
+        float closestDune = 1e9f;
         for (int i = 0; i < 26; i++)
         {
             GameObject d = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             d.name = "Dune" + i;
             d.transform.SetParent(world.transform, false);
             float side = (i % 2 == 0) ? -1f : 1f;
-            float x = side * Random.Range(170f, 520f);
+            float sx = Random.Range(70f, 190f);
+            float sz = Random.Range(70f, 190f);
+            float sy = Random.Range(12f, 30f);
+            // a dune's near edge may never come inside the shoulder, whatever its size
+            float x = side * Mathf.Max(Random.Range(170f, 520f), 60f + sx * 0.5f);
             float z = Random.Range(-50f, 2600f);
             d.transform.position = new Vector3(x, -16f, z);
-            d.transform.localScale = new Vector3(Random.Range(70f, 190f), Random.Range(12f, 30f), Random.Range(70f, 190f));
+            d.transform.localScale = new Vector3(sx, sy, sz);
+            closestDune = Mathf.Min(closestDune, Mathf.Abs(x) - sx * 0.5f);
             d.GetComponent<MeshRenderer>().sharedMaterial = duneMat;
             Object.DestroyImmediate(d.GetComponent<Collider>());
         }
+
+        Debug.Log("TRUCKERS: closest dune edge to the centre line " + closestDune + " m");
 
         // ---- truck ----
         GameObject model = LoadModel(K1Path);
@@ -621,6 +657,10 @@ public static class TruckBuild
         rigB.Encapsulate(RendererBounds(trailerRoot));
         float rigLen = Mathf.Max(rigB.size.z, 8f);
         Debug.Log("TRUCKERS: rig center " + rigB.center + " size " + rigB.size);
+
+        CheckMaterials(model, "K1");
+        CheckMaterials(trailer, "T1");
+        CheckMaterials(world, "world");
 
         // ---- cameras ----
         GameObject rig = new GameObject("CameraRig");
