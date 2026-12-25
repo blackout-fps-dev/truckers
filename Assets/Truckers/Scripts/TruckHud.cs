@@ -1,17 +1,21 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// On-screen controls: steering, throttle, brake, handbrake, gearbox, engine and the
-// camera switch. Built in code so the scene only needs this component wired to the truck.
+// On-screen controls, laid out the way a truck game puts them: steering at the bottom left,
+// throttle and brake at the bottom right, the gear readout in the middle, the ignition and the
+// camera switch at the top right. Every control is a round glass button on a generated sprite,
+// not a grey rectangle, and nothing here is a development readout: no frame counter and no
+// camera name on screen.
 public class TruckHud : MonoBehaviour
 {
     public TruckVehicle truck;
     public TruckCameraRig cameraRig;
     public TruckAudio audioRig;
+    public Sprite roundSprite;
 
     TouchButton leftBtn, rightBtn, gasBtn, brakeBtn, handbrakeBtn;
-    Button cameraBtn, engineBtn, gearUpBtn, gearDownBtn, autoBtn;
-    Text cameraLabel, gearLabel, autoLabel, speedLabel;
+    Button cameraBtn, engineBtn;
+    Text gearLabel, speedLabel, unitLabel;
 
     static Font UIFont()
     {
@@ -20,72 +24,82 @@ public class TruckHud : MonoBehaviour
         return f;
     }
 
-    RectTransform Panel(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color col)
+    RectTransform Round(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color col)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
         Image img = go.AddComponent<Image>();
+        if (roundSprite != null)
+        {
+            img.sprite = roundSprite;
+            img.type = Image.Type.Simple;
+        }
         img.color = col;
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.anchorMin = rt.anchorMax = anchor;
-        rt.pivot = anchor;
+        rt.pivot = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = pos;
         rt.sizeDelta = size;
         return rt;
     }
 
-    Text Label(Transform parent, string name, string text, Vector2 anchor, Vector2 pos, Vector2 size, int fontSize, TextAnchor align)
+    Text Caption(Transform parent, string text, int fontSize, FontStyle style)
     {
-        GameObject go = new GameObject(name);
+        GameObject go = new GameObject("caption");
         go.transform.SetParent(parent, false);
         Text t = go.AddComponent<Text>();
         t.font = UIFont();
         t.fontSize = fontSize;
+        t.fontStyle = style;
         t.text = text;
-        t.alignment = align;
-        t.color = new Color(1f, 1f, 1f, 0.95f);
+        t.alignment = TextAnchor.MiddleCenter;
+        t.color = new Color(1f, 1f, 1f, 0.96f);
         t.raycastTarget = false;
+        t.horizontalOverflow = HorizontalWrapMode.Overflow;
+        t.verticalOverflow = VerticalWrapMode.Overflow;
         RectTransform rt = t.rectTransform;
-        rt.anchorMin = rt.anchorMax = anchor;
-        rt.pivot = anchor;
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+        Shadow sh = go.AddComponent<Shadow>();
+        sh.effectColor = new Color(0f, 0f, 0f, 0.55f);
+        sh.effectDistance = new Vector2(0f, -2f);
         return t;
     }
 
-    TouchButton Touch(Transform parent, string name, string caption, Vector2 anchor, Vector2 pos, Vector2 size)
+    TouchButton Touch(Transform parent, string name, string caption, Vector2 anchor, Vector2 pos,
+                      Vector2 size, Color col, int fontSize, Color pressed)
     {
-        RectTransform rt = Panel(parent, name, anchor, pos, size, new Color(1f, 1f, 1f, 0.28f));
+        RectTransform rt = Round(parent, name, anchor, pos, size, col);
         TouchButton b = rt.gameObject.AddComponent<TouchButton>();
         b.image = rt.GetComponent<Image>();
         b.image.raycastTarget = true;
-        Label(rt, "caption", caption, new Vector2(0.5f, 0.5f), Vector2.zero, size, 30, TextAnchor.MiddleCenter);
+        b.normalColor = col;
+        b.pressedColor = pressed;
+        Caption(rt, caption, fontSize, FontStyle.Bold);
         return b;
     }
 
-    Button Click(Transform parent, string name, string caption, Vector2 anchor, Vector2 pos, Vector2 size, int fontSize)
+    Button Click(Transform parent, string name, string caption, Vector2 anchor, Vector2 pos,
+                 Vector2 size, Color col, int fontSize)
     {
-        RectTransform rt = Panel(parent, name, anchor, pos, size, new Color(0.1f, 0.12f, 0.16f, 0.75f));
+        RectTransform rt = Round(parent, name, anchor, pos, size, col);
         Button b = rt.gameObject.AddComponent<Button>();
         Image img = rt.GetComponent<Image>();
         img.raycastTarget = true;
         ColorBlock cb = b.colors;
-        cb.pressedColor = new Color(0.3f, 0.55f, 0.85f, 0.95f);
-        cb.highlightedColor = new Color(0.2f, 0.3f, 0.42f, 0.85f);
+        cb.normalColor = Color.white;
+        cb.pressedColor = new Color(0.72f, 0.78f, 0.9f, 1f);
+        cb.highlightedColor = new Color(0.88f, 0.9f, 0.95f, 1f);
         b.colors = cb;
-        Label(rt, "caption", caption, new Vector2(0.5f, 0.5f), Vector2.zero, size, fontSize, TextAnchor.MiddleCenter);
+        Caption(rt, caption, fontSize, FontStyle.Bold);
         return b;
     }
 
     bool built;
-    Text fpsLabel;
-    float fpsAccum;
-    int fpsFrames;
 
-    void Start()
-    {
-        BuildNow();
-    }
+    void Start() { BuildNow(); }
 
     public void BuildNow()
     {
@@ -104,57 +118,84 @@ public class TruckHud : MonoBehaviour
         canvasGo.AddComponent<GraphicRaycaster>();
         Transform root = canvasGo.transform;
 
-        // steering, bottom left
-        leftBtn = Touch(root, "steerLeft", "<", new Vector2(0f, 0f), new Vector2(28, 26), new Vector2(120, 120));
-        rightBtn = Touch(root, "steerRight", ">", new Vector2(0f, 0f), new Vector2(160, 26), new Vector2(120, 120));
+        Color glass = new Color(0.04f, 0.05f, 0.07f, 0.42f);
+        Color glassPressed = new Color(0.30f, 0.42f, 0.55f, 0.62f);
+        Color gasCol = new Color(0.10f, 0.42f, 0.20f, 0.50f);
+        Color gasPressed = new Color(0.22f, 0.70f, 0.35f, 0.70f);
+        Color brakeCol = new Color(0.42f, 0.10f, 0.10f, 0.50f);
+        Color brakePressed = new Color(0.78f, 0.20f, 0.18f, 0.70f);
 
-        // throttle and brake, bottom right
-        gasBtn = Touch(root, "gas", "GAS", new Vector2(1f, 0f), new Vector2(-28, 26), new Vector2(130, 130));
-        brakeBtn = Touch(root, "brake", "BRK", new Vector2(1f, 0f), new Vector2(-172, 26), new Vector2(120, 120));
-        handbrakeBtn = Touch(root, "handbrake", "P", new Vector2(1f, 0f), new Vector2(-172, 160), new Vector2(120, 70));
+        // steering, bottom left: two round buttons a thumb can hold
+        leftBtn = Touch(root, "steerLeft", "\u25C0", new Vector2(0f, 0f), new Vector2(112f, 112f),
+                        new Vector2(132f, 132f), glass, 52, glassPressed);
+        rightBtn = Touch(root, "steerRight", "\u25B6", new Vector2(0f, 0f), new Vector2(258f, 112f),
+                         new Vector2(132f, 132f), glass, 52, glassPressed);
 
-        // gearbox, right side
-        gearUpBtn = Click(root, "gearUp", "G+", new Vector2(1f, 0.5f), new Vector2(-28, 90), new Vector2(96, 72), 28);
-        gearDownBtn = Click(root, "gearDown", "G-", new Vector2(1f, 0.5f), new Vector2(-28, 10), new Vector2(96, 72), 28);
-        autoBtn = Click(root, "auto", "AUTO", new Vector2(1f, 0.5f), new Vector2(-28, 170), new Vector2(96, 60), 22);
-        engineBtn = Click(root, "engine", "ENGINE", new Vector2(1f, 0.5f), new Vector2(-28, -70), new Vector2(96, 60), 20);
+        // throttle and brake, bottom right, the way a truck game puts them
+        gasBtn = Touch(root, "gas", "GAS", new Vector2(1f, 0f), new Vector2(-118f, 122f),
+                       new Vector2(168f, 168f), gasCol, 40, gasPressed);
+        brakeBtn = Touch(root, "brake", "BRAKE", new Vector2(1f, 0f), new Vector2(-300f, 106f),
+                         new Vector2(132f, 132f), brakeCol, 28, brakePressed);
+        handbrakeBtn = Touch(root, "handbrake", "P", new Vector2(1f, 0f), new Vector2(-300f, 250f),
+                             new Vector2(96f, 96f), glass, 40, glassPressed);
 
-        // camera switch, top right, always visible
-        cameraBtn = Click(root, "camera", "CAMERA", new Vector2(1f, 1f), new Vector2(-28, -28), new Vector2(150, 64), 24);
-        cameraLabel = cameraBtn.GetComponentInChildren<Text>();
+        // the ignition and the camera switch, top right
+        engineBtn = Click(root, "engine", "ENGINE", new Vector2(1f, 1f), new Vector2(-84f, -70f),
+                          new Vector2(132f, 132f), glass, 24);
+        cameraBtn = Click(root, "camera", "CAM", new Vector2(1f, 1f), new Vector2(-224f, -70f),
+                          new Vector2(104f, 104f), glass, 26);
 
-        gearLabel = Label(root, "gearBig", "N", new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(220, 70), 44, TextAnchor.MiddleCenter);
-        speedLabel = Label(root, "speedHud", "0 km/h", new Vector2(0f, 1f), new Vector2(28, -28), new Vector2(260, 50), 30, TextAnchor.MiddleLeft);
-        fpsLabel = Label(root, "fpsHud", "", new Vector2(0f, 1f), new Vector2(28, -78), new Vector2(260, 40), 22, TextAnchor.MiddleLeft);
-        autoLabel = autoBtn.GetComponentInChildren<Text>();
+        // gear readout, bottom centre: a badge, not a button
+        RectTransform gearRt = Round(root, "gear", new Vector2(0.5f, 0f), new Vector2(0f, 96f),
+                                     new Vector2(104f, 104f), glass);
+        gearLabel = Caption(gearRt, "N", 46, FontStyle.Bold);
+
+        // speed, top left, no box: a number and its unit
+        speedLabel = TextLabel(root, "speed", "0", new Vector2(0f, 1f), new Vector2(30f, -34f),
+                          new Vector2(300f, 80), 62, TextAnchor.MiddleLeft);
+        unitLabel = TextLabel(root, "unit", "km/h", new Vector2(0f, 1f), new Vector2(34f, -98f),
+                         new Vector2(200f, 36), 24, TextAnchor.MiddleLeft);
+        unitLabel.color = new Color(1f, 1f, 1f, 0.75f);
 
         cameraBtn.onClick.AddListener(OnCamera);
         engineBtn.onClick.AddListener(OnEngine);
-        gearUpBtn.onClick.AddListener(OnGearUp);
-        gearDownBtn.onClick.AddListener(OnGearDown);
-        autoBtn.onClick.AddListener(OnAuto);
 
-        if (truck != null) truck.automatic = false;
-        if (autoLabel != null) autoLabel.text = "MANUAL";
+        // the gear buttons were development tools and are gone from the screen, so the box
+        // shifts for the player until the in-cab lever exists
+        if (truck != null) truck.automatic = true;
+    }
+
+    Text TextLabel(Transform parent, string name, string text, Vector2 anchor, Vector2 pos,
+              Vector2 size, int fontSize, TextAnchor align)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        Text t = go.AddComponent<Text>();
+        t.font = UIFont();
+        t.fontSize = fontSize;
+        t.fontStyle = FontStyle.Bold;
+        t.text = text;
+        t.alignment = align;
+        t.color = new Color(1f, 1f, 1f, 0.97f);
+        t.raycastTarget = false;
+        t.horizontalOverflow = HorizontalWrapMode.Overflow;
+        RectTransform rt = t.rectTransform;
+        rt.anchorMin = rt.anchorMax = anchor;
+        rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        Shadow sh = go.AddComponent<Shadow>();
+        sh.effectColor = new Color(0f, 0f, 0f, 0.6f);
+        sh.effectDistance = new Vector2(1f, -2f);
+        return t;
     }
 
     void OnCamera()
     {
-        if (cameraRig == null) return;
-        cameraRig.ToggleView();
-        if (cameraLabel != null) cameraLabel.text = cameraRig.IsCockpit ? "CAMERA: CAB" : "CAMERA: OUT";
+        if (cameraRig != null) cameraRig.ToggleView();
     }
 
     void OnEngine() { if (truck != null) truck.ToggleEngine(); }
-    void OnGearUp() { if (truck != null) truck.ShiftUp(); }
-    void OnGearDown() { if (truck != null) truck.ShiftDown(); }
-
-    void OnAuto()
-    {
-        if (truck == null) return;
-        truck.automatic = !truck.automatic;
-        if (autoLabel != null) autoLabel.text = truck.automatic ? "AUTO" : "MANUAL";
-    }
 
     void Update()
     {
@@ -175,17 +216,8 @@ public class TruckHud : MonoBehaviour
         if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) truck.steer = Mathf.MoveTowards(truck.steer, 1f, Time.deltaTime * 3.5f);
 
         if (gearLabel != null)
-            gearLabel.text = !truck.engineOn ? "OFF" : (truck.gear == 0 ? "N" : (truck.gear < 0 ? "R" : truck.gear.ToString()));
+            gearLabel.text = !truck.engineOn ? "OFF" : (truck.gear == 0 ? "N" : (truck.gear < 0 ? "R" : "D"));
         if (speedLabel != null)
-            speedLabel.text = Mathf.RoundToInt(truck.speedKmh) + " km/h";
-
-        fpsAccum += Time.unscaledDeltaTime;
-        fpsFrames++;
-        if (fpsAccum >= 0.5f && fpsLabel != null)
-        {
-            fpsLabel.text = Mathf.RoundToInt(fpsFrames / fpsAccum) + " fps";
-            fpsAccum = 0f;
-            fpsFrames = 0;
-        }
+            speedLabel.text = Mathf.RoundToInt(truck.speedKmh).ToString();
     }
 }

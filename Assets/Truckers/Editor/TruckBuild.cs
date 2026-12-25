@@ -986,11 +986,32 @@ public static class TruckBuild
         audioRig.tyreLoop = LoadClip("tyre_loop");
         audioRig.hornClip = LoadClip("horn");
 
+        // the round glass button: a real sprite, so the controls are not grey rectangles
+        string uiTex = "Assets/Truckers/Textures/ui-circle.png";
+        TextureImporter uiImp = AssetImporter.GetAtPath(uiTex) as TextureImporter;
+        if (uiImp != null)
+        {
+            TextureImporterSettings uis = new TextureImporterSettings();
+            uiImp.ReadTextureSettings(uis);
+            uis.textureType = TextureImporterType.Sprite;
+            uis.spriteMode = 1;
+            uis.alphaIsTransparency = true;
+            uis.mipmapEnabled = false;
+            uis.filterMode = FilterMode.Bilinear;
+            uiImp.SetTextureSettings(uis);
+            uiImp.textureCompression = TextureImporterCompression.Uncompressed;
+            uiImp.maxTextureSize = 256;
+            uiImp.SaveAndReimport();
+        }
+        Sprite roundSprite = AssetDatabase.LoadAssetAtPath<Sprite>(uiTex);
+        if (roundSprite == null) Debug.Log("TRUCKERS: ui-circle.png did not load as a sprite");
+
         GameObject hudGo = new GameObject("Hud");
         TruckHud hud = hudGo.AddComponent<TruckHud>();
         hud.truck = vehicle;
         hud.cameraRig = camRig;
         hud.audioRig = audioRig;
+        hud.roundSprite = roundSprite;
 
         GameObject statsGo = new GameObject("Stats");
         TruckStats stats = statsGo.AddComponent<TruckStats>();

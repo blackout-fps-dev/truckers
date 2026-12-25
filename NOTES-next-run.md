@@ -260,3 +260,23 @@ in the roof now, pointing down and forward, with soft shadows, so the dash's own
 shadow into the recess under it. A faint warm point light sits 44 cm in front of the eye on the
 binnacle, so the dash around the cluster picks up a little of its glow. Ambient drops from 1.05
 to 0.92 so the shadow is visible at all.
+
+## build 57: the controls are glass buttons, and the dev readouts are gone
+
+The user looked at the device screenshot and the first thing he named was the on-screen buttons:
+grey empty squares with English letters. What he asked for, and what this does:
+
+- Round glass buttons on a generated sprite (`Assets/Truckers/Textures/ui-circle.png`, a white
+  disc with a brighter rim and a soft edge, tinted per button), not rectangles. Pressed state
+  brightens.
+- Truck-game layout: steering at the bottom left as two round buttons, GAS (green, largest) and
+  BRAKE (red) at the bottom right with the handbrake above the brake, the gear badge at the
+  bottom centre, ENGINE and CAM at the top right.
+- `MANUAL`, `G+`, `G-` are gone. They were development tools. The gear readout shows D, N, R or
+  OFF and the box shifts for the player, because with those buttons gone there is nothing to
+  shift with until the in-cab lever exists.
+- The frame counter and the `CAMERA: CAB` text are gone from the screen entirely. The app still
+  logs fps to logcat, so the number is still available to whoever needs it.
+
+The HUD is a ScreenSpaceOverlay canvas, which never renders into a RenderTexture, so no editor
+still shows it. The UI can only be judged from a device screenshot.
