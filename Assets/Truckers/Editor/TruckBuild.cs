@@ -85,6 +85,7 @@ public static class TruckBuild
     static Material Mat(string name, Color c, float smoothness, float metallic)
     {
         Shader sh = Shader.Find("Standard");
+        if (sh == null) sh = Shader.Find("Legacy Shaders/Diffuse");
         Material m = new Material(sh);
         m.name = name;
         m.color = c;
@@ -211,6 +212,7 @@ public static class TruckBuild
     static void ReplaceMaterials(GameObject root, bool fixGlass)
     {
         Shader std = Shader.Find("Standard");
+        if (std == null) std = Shader.Find("Legacy Shaders/Diffuse");
         Shader glass = Shader.Find("Truckers/Glass");
         foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>(true))
         {
@@ -253,8 +255,9 @@ public static class TruckBuild
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         // ---- sky and light ----
-        Material sky = new Material(Shader.Find("Skybox/Procedural"));
-        if (sky.shader != null && sky.shader.name == "Skybox/Procedural")
+        Shader skyShader = Shader.Find("Skybox/Procedural");
+        Material sky = skyShader != null ? new Material(skyShader) : null;
+        if (sky != null)
         {
             sky.SetFloat("_SunSize", 0.045f);
             sky.SetFloat("_SunSizeConvergence", 6f);
