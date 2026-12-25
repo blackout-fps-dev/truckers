@@ -368,7 +368,7 @@ public static class TruckBuild
             RenderSettings.skybox = sky;
         }
         RenderSettings.ambientMode = AmbientMode.Skybox;
-        RenderSettings.ambientIntensity = 1.05f;
+        RenderSettings.ambientIntensity = 0.92f;
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         // never let a slow frame hand the solver a huge step: on a software renderer a
@@ -640,16 +640,35 @@ public static class TruckBuild
         anchor.transform.localPosition = truckRoot.transform.InverseTransformPoint(eye);
         anchor.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.14f, 1f), Vector3.up);
 
-        // a soft fill inside the cab, so the dash and the wheel are not lost in shadow
-        GameObject cabLightGo = new GameObject("CabFillLight");
+        // ---- cab lighting ----
+        // A flat fill light made the whole interior one even grey: nothing was darker than
+        // anything else, so the dash had no overhang and the binnacle sat on top of a wall.
+        // The lamp in the roof casts shadows, so the dash's own brow throws a shadow into the
+        // recess under it, which is what makes an interior read as an interior.
+        GameObject cabLightGo = new GameObject("CabLamp");
         cabLightGo.transform.SetParent(truckRoot.transform, false);
-        cabLightGo.transform.localPosition = anchor.transform.localPosition + new Vector3(0f, 0.22f, 0.30f);
+        cabLightGo.transform.localPosition = anchor.transform.localPosition + new Vector3(0f, 0.40f, 0.08f);
+        cabLightGo.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.55f, 0.85f), Vector3.up);
         Light cabLight = cabLightGo.AddComponent<Light>();
-        cabLight.type = LightType.Point;
-        cabLight.range = 2.8f;
-        cabLight.intensity = 0.6f;
-        cabLight.color = new Color(1f, 0.97f, 0.92f);
-        cabLight.shadows = LightShadows.None;
+        cabLight.type = LightType.Spot;
+        cabLight.spotAngle = 100f;
+        cabLight.range = 3.4f;
+        cabLight.intensity = 1.15f;
+        cabLight.color = new Color(1f, 0.96f, 0.90f);
+        cabLight.shadows = LightShadows.Soft;
+        cabLight.shadowStrength = 0.8f;
+
+        // a faint warm backlight on the binnacle, the way a cluster lights the dash around it
+        GameObject clusterLightGo = new GameObject("ClusterBacklight");
+        clusterLightGo.transform.SetParent(truckRoot.transform, false);
+        clusterLightGo.transform.localPosition = truckRoot.transform.InverseTransformPoint(
+            eye + new Vector3(0f, -0.15f, 0.44f));
+        Light clusterLight = clusterLightGo.AddComponent<Light>();
+        clusterLight.type = LightType.Point;
+        clusterLight.range = 0.65f;
+        clusterLight.intensity = 0.75f;
+        clusterLight.color = new Color(1f, 0.87f, 0.64f);
+        clusterLight.shadows = LightShadows.None;
         Debug.Log("TRUCKERS: cockpit eye " + eye);
 
         // ---- trailer ----

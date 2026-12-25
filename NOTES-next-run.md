@@ -251,3 +251,12 @@ A broad bright band across the top of the binnacle reads as a smudge on the glas
 its falloff is. Build 55 leaves a 0.014 tint and one thin specular line at 0.115 peak, angled
 across the upper left, which is what a single reflection actually looks like. The housing is
 0.085 rather than 0.055, so its edge reads as a hood rather than a black outline.
+
+## build 56: the cab lamp casts shadows, and the binnacle has a backlight
+
+The flat point fill light made the interior one even grey: nothing was darker than anything
+else, so the dash had no overhang and the binnacle looked stuck on a wall. There is a spot lamp
+in the roof now, pointing down and forward, with soft shadows, so the dash's own brow throws a
+shadow into the recess under it. A faint warm point light sits 44 cm in front of the eye on the
+binnacle, so the dash around the cluster picks up a little of its glow. Ambient drops from 1.05
+to 0.92 so the shadow is visible at all.
