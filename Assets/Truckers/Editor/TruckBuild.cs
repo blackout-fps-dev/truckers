@@ -586,9 +586,25 @@ public static class TruckBuild
     // ---------------------------------------------------------------- stills
     // Renders both cameras to PNG inside the build run. This is the in-engine picture:
     // same scene, same cameras, same materials that go into the APK.
+
+    // The container runs the editor under "bash -l", which resets the working directory to
+    // the home folder, so relative paths land somewhere that never reaches the runner.
+    static string OutDir()
+    {
+        string env = System.Environment.GetEnvironmentVariable("TRUCKERS_OUT");
+        if (!string.IsNullOrEmpty(env)) { Directory.CreateDirectory(env); return env; }
+        if (Directory.Exists("/ci"))
+        {
+            Directory.CreateDirectory("/ci/Builds");
+            return "/ci/Builds";
+        }
+        Directory.CreateDirectory("Builds");
+        return "Builds";
+    }
+
     static void RenderStills()
     {
-        Directory.CreateDirectory("Builds");
+        string outDir = OutDir();
         GameObject truck = GameObject.Find("Truck");
         Camera chase = null, cock = null;
         foreach (Camera c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
@@ -606,7 +622,7 @@ public static class TruckBuild
         chase.transform.position = truck.transform.TransformPoint(new Vector3(0f, 4.2f, -9.5f));
         Vector3 look = truck.transform.position + Vector3.up * 1.6f + truck.transform.forward * 8f;
         chase.transform.rotation = Quaternion.LookRotation(look - chase.transform.position, Vector3.up);
-        RenderCamera(chase, "Builds/still-chase.png", 1280, 720);
+        RenderCamera(chase, outDir + "/still-chase.png", 1280, 720);
 
         // cockpit camera at the driver's head
         Transform anchor = GameObject.Find("CockpitAnchor") != null ? GameObject.Find("CockpitAnchor").transform : null;
@@ -622,16 +638,16 @@ public static class TruckBuild
             gauges.BuildNow();
             if (gauges.canvasRoot != null) gauges.canvasRoot.SetActive(true);
         }
-        RenderCamera(cock, "Builds/still-cockpit.png", 1280, 720);
+        RenderCamera(cock, outDir + "/still-cockpit.png", 1280, 720);
 
         // a second cockpit frame looking slightly down at the cluster
         cock.transform.rotation = (anchor != null ? anchor.rotation : cock.transform.rotation) * Quaternion.Euler(16f, 0f, 0f);
-        RenderCamera(cock, "Builds/still-dash.png", 1280, 720);
+        RenderCamera(cock, outDir + "/still-dash.png", 1280, 720);
 
         // and one from outside, three quarters
         chase.transform.position = truck.transform.TransformPoint(new Vector3(7.5f, 3.2f, 6.5f));
         chase.transform.rotation = Quaternion.LookRotation(truck.transform.position + Vector3.up * 1.8f - chase.transform.position, Vector3.up);
-        RenderCamera(chase, "Builds/still-outside.png", 1280, 720);
+        RenderCamera(chase, outDir + "/still-outside.png", 1280, 720);
     }
 
     static void RenderCamera(Camera cam, string path, int w, int h)
