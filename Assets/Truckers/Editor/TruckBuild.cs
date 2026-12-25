@@ -222,13 +222,22 @@ public static class TruckBuild
             {
                 Material src = mats[i];
                 if (src == null) continue;
-                Texture tex = null;
+                Texture tex = src.mainTexture;
+                if (tex == null)
+                {
+                    string[] props = src.GetTexturePropertyNames();
+                    for (int k = 0; k < props.Length; k++)
+                    {
+                        Texture t2 = src.GetTexture(props[k]);
+                        if (t2 != null) { tex = t2; break; }
+                    }
+                }
                 Color col = Color.white;
-                if (src.HasProperty("_BaseMap")) tex = src.GetTexture("_BaseMap");
-                if (tex == null && src.HasProperty("_MainTex")) tex = src.GetTexture("_MainTex");
                 if (src.HasProperty("_BaseColor")) col = src.GetColor("_BaseColor");
                 else if (src.HasProperty("_Color")) col = src.GetColor("_Color");
+                else if (src.HasProperty("baseColorFactor")) col = src.GetColor("baseColorFactor");
                 else col = src.color;
+                Debug.Log("TRUCKERS: material " + src.name + " shader " + src.shader.name + " tex " + (tex != null ? tex.name : "none") + " col " + col);
 
                 bool isGlass = fixGlass && (src.name.ToLower().Contains("glass"));
                 Material m = new Material(isGlass && glass != null ? glass : std);
@@ -353,6 +362,26 @@ public static class TruckBuild
         truck.transform.localScale = Vector3.one * scale;
         truck.transform.position = new Vector3(0f, 0f, 0f);
         truck.transform.rotation = Quaternion.identity;
+
+        // which end is the cab? the tallest geometry is the cab roof or the stacks behind it.
+        float topY = -1e9f, topZ = 0f;
+        foreach (MeshFilter mf in truck.GetComponentsInChildren<MeshFilter>(true))
+        {
+            Mesh m = mf.sharedMesh;
+            if (m == null) continue;
+            Vector3[] vs = m.vertices;
+            for (int i = 0; i < vs.Length; i += 11)
+            {
+                Vector3 w = mf.transform.TransformPoint(vs[i]);
+                if (w.y > topY) { topY = w.y; topZ = w.z; }
+            }
+        }
+        Debug.Log("TRUCKERS: K1 tallest point at z " + topZ + " (y " + topY + ")");
+        if (topZ < 0f)
+        {
+            truck.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            Debug.Log("TRUCKERS: K1 came in facing -Z, turned the root 180 degrees");
+        }
         ReplaceMaterials(truck, true);
         Debug.Log("TRUCKERS: K1 raw size " + raw.size + " scale " + scale);
 
@@ -370,11 +399,19 @@ public static class TruckBuild
         truckRb.interpolation = RigidbodyInterpolation.Interpolate;
         truckRb.centerOfMass = new Vector3(0f, 0.72f, -0.25f);
 
+        // model units -> truck root space, so the 180 degree turn and the scale are both handled
+        System.Func<Vector3, Vector3> M = delegate(Vector3 p)
+        {
+            return truckRoot.transform.InverseTransformPoint(truck.transform.TransformPoint(p));
+        };
+
         float wr = WheelRadiusModel * scale;
-        float halfTrackFront = 15.1f * scale;
-        float halfTrackRear = 12.1f * scale;
-        float frontZ = 22f * scale;
-        float rearZ = -28f * scale;
+        Vector3 frontAxleL = M(new Vector3(-15.1f, 6.9f, 22f));
+        Vector3 frontAxleR = M(new Vector3(15.1f, 6.9f, 22f));
+        Vector3 rearAxleL = M(new Vector3(-12.1f, 6.9f, -28f));
+        Vector3 rearAxleR = M(new Vector3(12.1f, 6.9f, -28f));
+        float frontZ = frontAxleL.z;
+        float rearZ = rearAxleL.z;
 
         GameObject wcRoot = new GameObject("WheelColliders");
         wcRoot.transform.SetParent(truckRoot.transform, false);
@@ -386,7 +423,7 @@ public static class TruckBuild
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(wcRoot.transform, false);
-            go.transform.localPosition = pos;
+            go.transform.localPosition = new Vector3(pos.x, wr + 0.05f, pos.z);
             WheelCollider w = go.AddComponent<WheelCollider>();
             w.radius = wr;
             w.suspensionDistance = 0.15f;
@@ -407,22 +444,25 @@ public static class TruckBuild
             return w;
         }
 
-        MakeWheel("FL", new Vector3(-halfTrackFront, wr + 0.05f, frontZ), true, false);
-        MakeWheel("FR", new Vector3(halfTrackFront, wr + 0.05f, frontZ), true, false);
-        MakeWheel("RLi", new Vector3(-halfTrackRear * 0.82f, wr + 0.05f, rearZ), false, true);
-        MakeWheel("RLo", new Vector3(-halfTrackRear * 1.12f, wr + 0.05f, rearZ), false, true);
-        MakeWheel("RRi", new Vector3(halfTrackRear * 0.82f, wr + 0.05f, rearZ), false, true);
-        MakeWheel("RRo", new Vector3(halfTrackRear * 1.12f, wr + 0.05f, rearZ), false, true);
+        MakeWheel("FL", frontAxleL, true, false);
+        MakeWheel("FR", frontAxleR, true, false);
+        MakeWheel("RLi", rearAxleL, false, true);
+        MakeWheel("RLo", new Vector3(rearAxleL.x * 1.18f, rearAxleL.y, rearAxleL.z), false, true);
+        MakeWheel("RRi", rearAxleR, false, true);
+        MakeWheel("RRo", new Vector3(rearAxleR.x * 1.18f, rearAxleR.y, rearAxleR.z), false, true);
 
         TruckVehicle vehicle = truckRoot.AddComponent<TruckVehicle>();
         vehicle.steerWheels = steer.ToArray();
         vehicle.driveWheels = drive.ToArray();
 
         // cockpit anchor at the driver's head
+        // driver's head in MODEL units: over the wheel (x +7.9), 30.4 up, 13 forward of centre
+        Vector3 eyeModel = new Vector3(7.9f, 30.4f, 13f);
+        Vector3 eyeWorld = truck.transform.TransformPoint(eyeModel);
         GameObject anchor = new GameObject("CockpitAnchor");
-        anchor.transform.SetParent(truck.transform, false);
-        anchor.transform.localPosition = new Vector3(-0.60f / scale, 2.22f / scale, 1.02f / scale);
-        anchor.transform.localRotation = Quaternion.Euler(4f, 0f, 0f);
+        anchor.transform.SetParent(truckRoot.transform, true);
+        anchor.transform.position = eyeWorld;
+        anchor.transform.rotation = truckRoot.transform.rotation * Quaternion.Euler(3f, 0f, 0f);
 
         // ---- trailer ----
         GameObject trailer = LoadModel(T1Path);
@@ -474,7 +514,7 @@ public static class TruckBuild
         float deckY = tb.min.y + Mathf.Clamp(tb.size.y * 0.62f, 0.9f, 1.4f);
         Debug.Log("TRUCKERS: trailer front " + frontEdge + " back " + backEdge + " kingpinZ " + kingpinZ + " deckY " + deckY);
 
-        Vector3 hitchLocal = new Vector3(0f, 1.18f, rearZ + 0.25f);
+        Vector3 hitchLocal = M(new Vector3(0f, 16f, -36f));
         Vector3 hitchWorld = truckRoot.transform.TransformPoint(hitchLocal);
         trailerRoot.transform.rotation = truckRoot.transform.rotation;
         trailerRoot.transform.position = hitchWorld - trailerRoot.transform.TransformPoint(new Vector3(0f, deckY, kingpinZ)) + new Vector3(0f, 0f, 0f);
@@ -527,6 +567,9 @@ public static class TruckBuild
         TruckCameraRig camRig = rig.AddComponent<TruckCameraRig>();
         camRig.truck = truckRoot.transform;
         camRig.cockpitAnchor = anchor.transform;
+        camRig.chaseOffset = new Vector3(0f, 6.5f, -18f);
+        camRig.lookHeight = 2.2f;
+        camRig.lookAhead = 14f;
 
         GameObject chaseGo = new GameObject("ChaseCamera");
         chaseGo.transform.SetParent(rig.transform, false);
@@ -663,6 +706,11 @@ public static class TruckBuild
         // a second cockpit frame looking slightly down at the cluster
         cock.transform.rotation = (anchor != null ? anchor.rotation : cock.transform.rotation) * Quaternion.Euler(16f, 0f, 0f);
         RenderCamera(cock, outDir + "/still-dash.png", 1280, 720);
+
+        // a top view, to check the rig sits on the road and faces the right way
+        chase.transform.position = truck.transform.position + new Vector3(0f, 42f, -6f);
+        chase.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+        RenderCamera(chase, outDir + "/still-top.png", 900, 900);
 
         // and one from outside, three quarters
         chase.transform.position = truck.transform.TransformPoint(new Vector3(7.5f, 3.2f, 6.5f));
