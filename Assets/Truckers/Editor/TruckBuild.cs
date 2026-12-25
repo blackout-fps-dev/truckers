@@ -536,20 +536,32 @@ public static class TruckBuild
         trRb.angularDrag = 2.5f;
         trRb.interpolation = RigidbodyInterpolation.Interpolate;
 
-        // fifth wheel: over the drive axles, deck at about 1.15 m
-        Vector3 hitchW = new Vector3(tb2.center.x, truckRoot.transform.position.y + 1.15f, rearZ + 0.45f);
-        // kingpin: 1.1 m behind the trailer's front edge, at the bottom of the deck
-        Vector3 kingW = new Vector3(tB.center.x, tB.min.y + 0.10f, tB.max.z - 1.10f);
-        tPivot.transform.position = tPivot.transform.position + (hitchW - kingW);
+        // the import carries three copies of every wheel (plain, LOD and "moving"); drop the
+        // duplicates so they do not z-fight, then sit the deck on the truck's fifth wheel
+        int hidden = 0;
+        foreach (MeshRenderer r in trailer.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            string n = r.gameObject.name.ToLower();
+            if (n.Contains("_lod_") || n.Contains("_moving_")) { r.gameObject.SetActive(false); hidden++; }
+        }
+        Bounds tBc = RendererBounds(trailer);
+        float deckY = truckRoot.transform.position.y + 1.12f;
+        tPivot.transform.position = tPivot.transform.position + new Vector3(-tBc.center.x, deckY - tBc.min.y, 0f);
+        Bounds tBz = RendererBounds(trailer);
+        float kingpinZ = tBz.max.z - 1.10f;
+        tPivot.transform.position = tPivot.transform.position + new Vector3(0f, 0f, (rearZ + 0.45f) - kingpinZ);
         Bounds tB2 = RendererBounds(trailer);
-        Debug.Log("TRUCKERS: T1 after hitch center " + tB2.center + " size " + tB2.size + " min y " + tB2.min.y);
-        Debug.Log("TRUCKERS: hitch " + hitchW + " kingpin " + kingW);
+        Vector3 hitchW = new Vector3(tb2.center.x, deckY, rearZ + 0.45f);
+        Debug.Log("TRUCKERS: T1 hid " + hidden + " duplicate wheel meshes");
+        Debug.Log("TRUCKERS: T1 placed center " + tB2.center + " size " + tB2.size + " min y " + tB2.min.y + " rot " + tBestQ.eulerAngles);
+        Debug.Log("TRUCKERS: hitch " + hitchW + " kingpinZ " + kingpinZ);
 
-        // trailer wheels under the back end
+        // trailer wheels: colliders for the physics, plain cylinders for the picture
         GameObject twc = new GameObject("TrailerWheels");
         twc.transform.SetParent(trailerRoot.transform, false);
         float tWheelR = 0.5f;
-        float[] axleZ = { tB2.min.z + 1.05f, tB2.min.z + 2.35f };
+        Material tyreMat = Mat("Tyre", new Color(0.07f, 0.07f, 0.08f), 0.18f, 0f);
+        float[] axleZ = { tB2.min.z + 1.10f, tB2.min.z + 2.45f };
         foreach (float az in axleZ)
         {
             foreach (float sx in new float[] { -tB2.size.x * 0.36f, tB2.size.x * 0.36f })
@@ -564,8 +576,18 @@ public static class TruckBuild
                 JointSpring s = w.suspensionSpring;
                 s.spring = 60000f; s.damper = 7000f; s.targetPosition = 0.5f;
                 w.suspensionSpring = s;
+
+                GameObject vis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                vis.name = "TWheelVis";
+                vis.transform.SetParent(go.transform, false);
+                vis.transform.localPosition = Vector3.zero;
+                vis.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                vis.transform.localScale = new Vector3(1f, 0.18f, 1f);
+                Object.DestroyImmediate(vis.GetComponent<Collider>());
+                vis.GetComponent<MeshRenderer>().sharedMaterial = tyreMat;
             }
         }
+        Debug.Log("TRUCKERS: T1 wheels at z " + axleZ[0] + " and " + axleZ[1]);
 
         ConfigurableJoint joint = truckRoot.AddComponent<ConfigurableJoint>();
         joint.connectedBody = trRb;
