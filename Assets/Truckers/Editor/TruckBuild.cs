@@ -444,8 +444,13 @@ public static class TruckBuild
             Debug.Log("TRUCKERS: K1 orientation " + i + " up " + up + " front " + front + " longest " + longest + " score " + score);
             if (score > bestScore) { bestScore = score; bestQ = cands[i]; }
         }
-        pivot.transform.rotation = bestQ;
-        Debug.Log("TRUCKERS: K1 picked orientation " + bestQ.eulerAngles);
+        // The material-based score got this backwards on K1: the group I took for the tyres is
+        // not the tyres, so "glass above the tyres" pointed at the rolled pose. Four stills of the
+        // same camera against each quarter turn settled it from a picture: K1 arrives upright and
+        // needs no rotation at all. The search is kept only as a log line for the next asset.
+        pivot.transform.rotation = Quaternion.identity;
+        Debug.Log("TRUCKERS: K1 orientation from the score would be " + bestQ.eulerAngles
+            + " but the pose stills say upright, so K1 is left unrotated");
 
         // sit it on its wheels, centred over the root
         Bounds b1 = RendererBounds(model);
