@@ -10,6 +10,9 @@ public class TruckGauges : MonoBehaviour
     public float widthMeters = 0.86f;
     public float heightMeters = 0.44f;
     public GameObject canvasRoot;
+    // set by the scene builder from the cab geometry: where the dash actually is
+    public bool hasClusterAnchor;
+    public Vector3 clusterAnchor;
     public Camera cockpitCamera;
     bool built;
 
@@ -170,8 +173,22 @@ public class TruckGauges : MonoBehaviour
         // sit it down at the binnacle, not up in the glass: 0.68 m ahead of the eye and 0.39 m
         // below it, facing the driver
         Transform eye = cockpitCamera != null ? cockpitCamera.transform : transform;
-        Vector3 clusterPos = eye.position + eye.forward * 0.68f - eye.up * 0.39f;
-        canvasGo.transform.SetPositionAndRotation(clusterPos, Quaternion.LookRotation(eye.forward, eye.up));
+        Vector3 clusterPos;
+        Quaternion clusterRot;
+        if (hasClusterAnchor)
+        {
+            // placed from the windscreen's own bounds, so it lands on the dash instead of at a
+            // guessed offset from the driver's eye
+            clusterPos = clusterAnchor;
+            Vector3 toEye = eye.position - clusterPos;
+            clusterRot = Quaternion.LookRotation(new Vector3(toEye.x, toEye.y * 0.35f, toEye.z).normalized, Vector3.up);
+        }
+        else
+        {
+            clusterPos = eye.position + eye.forward * 0.68f - eye.up * 0.39f;
+            clusterRot = Quaternion.LookRotation(eye.forward, eye.up);
+        }
+        canvasGo.transform.SetPositionAndRotation(clusterPos, clusterRot);
 
         GameObject clusterGo = new GameObject("ClusterRoot", typeof(RectTransform));
         RectTransform clusterT = clusterGo.GetComponent<RectTransform>();

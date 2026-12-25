@@ -774,6 +774,11 @@ public static class TruckBuild
         GameObject gaugesGo = new GameObject("Gauges", typeof(RectTransform));
         gaugesGo.transform.SetParent(rig.transform, false);
         TruckGauges gauges = gaugesGo.AddComponent<TruckGauges>();
+        // the binnacle goes where the cab geometry says the dash is: the bottom edge of the
+        // windscreen, just behind the glass, at the driver's own x
+        gauges.hasClusterAnchor = true;
+        gauges.clusterAnchor = new Vector3(eye.x, glW.min.y - 0.04f, glW.center.z - 0.10f);
+        Debug.Log("TRUCKERS: cluster anchor " + gauges.clusterAnchor + " | eye " + eye + " | glass min y " + glW.min.y);
         gauges.truck = vehicle;
         gauges.cameraRig = camRig;
         gauges.cockpitCamera = cock;
