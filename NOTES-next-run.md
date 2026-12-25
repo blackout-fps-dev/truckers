@@ -117,3 +117,16 @@ amount, and driving both bodies together.
 
 Lesson for the wheel-collider pass: a collider that is not exactly on the surface will either
 float or bury, and a joint between the two makes one bad number hide the other.
+
+## the sledge: why an honest drive could not move an honest truck
+
+Build 28 put both bodies exactly on the road (truck y 0.02, trailer y 0.00) and the drive
+still read vel 0.00,0.00,0.00 at thr 1.00. The contact was eating the motion, and the
+arithmetic says why: a box collider is a sledge, so its resistance is mu * m * g =
+0.21 * 12,500 * 9.81 = 25.8 kN, while the honest drive is about 7 kN for the pair. A velocity
+injected per step is about 144 kg m/s and the contact can absorb about 515 kg m/s per step.
+
+Real tyres roll. Rolling resistance is 0.01 to 0.02 of the load, not a fifth of it. The truck
+and trailer boxes now carry a "TruckRolling" physics material at 0.02 with Minimum combine,
+the road keeps 0.35, and braking, drag and cornering grip stay in code. Never raise the drive
+rate to beat friction: fix the resistance model instead. That is the parent's standing rule.
