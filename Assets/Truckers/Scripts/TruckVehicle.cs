@@ -196,7 +196,8 @@ public class TruckVehicle : MonoBehaviour
         // ---- fuel and slip ----
         if (engineOn)
         {
-            float burn = (0.25f + throttle * 3.2f) * dt / 3600f * 6f;
+            // about 0.7 l/s at full load: a 400 l tank is roughly ten minutes of driving
+            float burn = (0.08f + throttle * 0.6f) * dt;
             fuel = Mathf.Max(0f, fuel - burn);
             if (fuel <= 0f) StopEngine();
         }

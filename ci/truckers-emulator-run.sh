@@ -55,7 +55,7 @@ echo "frames ${f1:-0} -> ${f2:-0}" | tee out/fps-chase.txt
 awk -v a="${f1:-0}" -v b="${f2:-0}" 'BEGIN{ if (b>a) printf "chase fps %.1f\n", (b-a)/10.0; else print "chase fps unknown" }' | tee -a out/fps-chase.txt
 
 echo "--- start the engine ---"
-tap 0.94 0.44
+tap 0.93 0.565
 sleep 3
 shot 02-engine.png
 
@@ -71,9 +71,9 @@ g2=$(adb shell dumpsys gfxinfo "$pkg" 2>/dev/null | tr -d '\r' | grep -m1 -i 'To
 awk -v a="${g1:-0}" -v b="${g2:-0}" 'BEGIN{ if (b>a) printf "cockpit fps %.1f\n", (b-a)/10.0; else print "cockpit fps unknown" }' | tee out/fps-cockpit.txt
 
 echo "--- gear up twice and drive ---"
-tap 0.94 0.35
+tap 0.93 0.417
 sleep 1
-tap 0.94 0.35
+tap 0.93 0.417
 sleep 1
 adb shell input swipe "$(awk -v a=$W 'BEGIN{printf "%d",a*0.93}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.91}')" \
                      "$(awk -v a=$W 'BEGIN{printf "%d",a*0.93}')" "$(awk -v a=$H 'BEGIN{printf "%d",a*0.91}')" 4000 || true
