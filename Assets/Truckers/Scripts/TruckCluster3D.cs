@@ -8,8 +8,8 @@ public class TruckCluster3D : MonoBehaviour
     public TruckVehicle truck;
     public Transform eye;
 
-    public float reach = 0.52f;      // metres in front of the driver's eye
-    public float drop = 0.30f;       // metres below the eye
+    public float reach = 0.55f;      // metres in front of the driver's eye
+    public float drop = 0.17f;       // metres below the eye: seen through the top of the wheel
     public float width = 0.34f;      // real cluster width
     public float height = 0.19f;
 
@@ -127,7 +127,9 @@ public class TruckCluster3D : MonoBehaviour
 
     static Material Mat(string name, Color c)
     {
-        Shader s = Shader.Find("Standard");
+        // unlit: a cab at night has no light to spare, and an unlit face reads like a backlit dial
+        Shader s = Shader.Find("Unlit/Color");
+        if (s == null) s = Shader.Find("Standard");
         if (s == null) s = Shader.Find("Legacy Shaders/Diffuse");
         Material m = new Material(s);
         m.name = name;
