@@ -361,10 +361,10 @@ public static class TruckBuild
         roadCol.sharedMesh = road.GetComponent<MeshFilter>().sharedMesh;
         // default friction (0.6) is more than a loaded truck's drive force can beat, so the
         // road gets a tyre-friendly surface or nothing moves
-        PhysicMaterial roadPhysics = new PhysicMaterial("RoadSurface");
+        PhysicsMaterial roadPhysics = new PhysicsMaterial("RoadSurface");
         roadPhysics.dynamicFriction = 0.35f;
         roadPhysics.staticFriction = 0.35f;
-        roadPhysics.frictionCombine = PhysicMaterialCombine.Multiply;
+        roadPhysics.frictionCombine = PhysicsMaterialCombine.Multiply;
         roadCol.material = roadPhysics;
         groundCol.material = roadPhysics;
 
