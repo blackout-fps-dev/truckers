@@ -50,3 +50,19 @@ The project lives in this repository. The build line lives in the public
    back and the arcade drive can go.
 3. Sky and haze: the horizon still reads as a band rather than distance.
 4. Traffic, a destination, and a reason to drive.
+
+## build 26: drive the velocity, not the force, and log the pedals
+
+The truckers-24 device run showed speed 0.0 km/h for 150 s with the engine on, gear 1
+and 550 rpm at idle. Two things had to be separated: whether the touch reaches the
+physics at all, and whether the physics can move the body.
+
+The arcade body is a box sliding on the road physics material. Static friction there is
+mu * g = 0.21 * 9.81 = about 2.0 m/s2, which is more than the honest 1.15 m/s2 drive, so
+AddForce could never move it no matter what the throttle did. The drive now integrates
+the velocity directly at the same 1.15 m/s2, so the acceleration stays honest and the
+road friction still does its job on grip and cornering. Brakes and the handbrake now do
+nothing at rest, so a stopped truck cannot be pushed backwards by its own brakes.
+
+TruckStats now logs throttle, brake, handbrake, gear, engine and rpm, and writes a line
+every half second while a pedal is down, so a four second press shows up in the log.

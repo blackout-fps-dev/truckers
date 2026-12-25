@@ -194,12 +194,21 @@ public class TruckVehicle : MonoBehaviour
             if (engineOn && gear != 0 && shiftTimer <= 0f)
                 // a loaded artic pulls about 1 m/s2: 0 to 50 km/h in roughly 13 seconds
                 accel = throttle * (gear < 0 ? -1.0f : 1.15f) * Mathf.Clamp01(engineTorque / Mathf.Max(1f, maxTorque));
-            if (brake > 0.05f) accel = -Mathf.Sign(fwd) * 3.5f * brake;
-            if (handbrake) accel = -Mathf.Sign(fwd) * 2.0f;
+            // brakes only slow a rolling truck: at rest they must not push it backwards
+            bool rollingEnough = Mathf.Abs(fwd) > 0.25f;
+            if (brake > 0.05f) accel = rollingEnough ? -Mathf.Sign(fwd) * 3.5f * brake : 0f;
+            if (handbrake) accel = rollingEnough ? -Mathf.Sign(fwd) * 2.0f : 0f;
 
             bool speeding = Mathf.Abs(fwd) > maxSpeedKmh / 3.6f && Mathf.Sign(accel) == Mathf.Sign(fwd);
             if (!speeding && Mathf.Abs(accel) > 0.001f)
-                rb.AddForce(transform.forward * accel * rb.mass, ForceMode.Force);
+            {
+                // The body is a box sliding on the road physics material. Static friction there is
+                // mu * g, about 2 m/s2 at the 0.21 combined value, which is more than an honest
+                // loaded truck's 1.15 m/s2 drive, so a force push sits still forever. Drive the
+                // velocity instead, at the same honest rate.
+                float next = fwd + accel * dt;
+                rb.linearVelocity += transform.forward * (next - fwd);
+            }
 
             // grip: take the sideways slide out, so it tracks instead of drifting
             Vector3 lateral = Vector3.Dot(rb.linearVelocity, transform.right) * transform.right;

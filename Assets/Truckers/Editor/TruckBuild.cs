@@ -774,6 +774,7 @@ public static class TruckBuild
         TruckStats stats = statsGo.AddComponent<TruckStats>();
         stats.root = truckRoot.transform;
         stats.trailer = trailerRoot.transform;
+        stats.vehicle = vehicle;
 
         // event system so the touch buttons work
         GameObject es = new GameObject("EventSystem");

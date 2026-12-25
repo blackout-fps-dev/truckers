@@ -6,10 +6,12 @@ public class TruckStats : MonoBehaviour
 {
     public Transform root;
     public Transform trailer;
+    public TruckVehicle vehicle;
 
     float acc;
     int frames;
     float clock;
+    float fastAcc;
     int logged;
 
     void Start()
@@ -61,10 +63,29 @@ public class TruckStats : MonoBehaviour
             string speed = rb != null ? (rb.velocity.magnitude * 3.6f).ToString("0.0") : "?";
             Debug.Log("TRUCKERS: fps " + fps.ToString("0.0") + " | truck y " + (root != null ? root.position.y.ToString("0.00") : "?")
                 + " | trailer y " + (trailer != null ? trailer.position.y.ToString("0.00") : "?")
-                + " | speed kmh " + speed + " | t " + clock.ToString("0.0"));
+                + " | speed kmh " + speed + " | t " + clock.ToString("0.0") + Drive());
             acc = 0f;
             frames = 0;
             logged++;
         }
+
+        // a short press has to show up too: log every half second while a pedal is down
+        fastAcc += Time.unscaledDeltaTime;
+        if (vehicle != null && fastAcc >= 0.5f && (vehicle.throttle > 0.01f || vehicle.brake > 0.01f || vehicle.handbrake))
+        {
+            Debug.Log("TRUCKERS: drive speed kmh " + vehicle.speedKmh.ToString("0.0") + Drive() + " | t " + clock.ToString("0.0"));
+            fastAcc = 0f;
+        }
+    }
+
+    string Drive()
+    {
+        if (vehicle == null) return " | vehicle ?";
+        return " | thr " + vehicle.throttle.ToString("0.00")
+            + " brk " + vehicle.brake.ToString("0.00")
+            + " hbk " + (vehicle.handbrake ? "1" : "0")
+            + " gear " + vehicle.gear
+            + " eng " + (vehicle.engineOn ? "1" : "0")
+            + " rpm " + vehicle.engineRpm.ToString("0");
     }
 }
