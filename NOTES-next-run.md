@@ -66,3 +66,20 @@ nothing at rest, so a stopped truck cannot be pushed backwards by its own brakes
 
 TruckStats now logs throttle, brake, handbrake, gear, engine and rpm, and writes a line
 every half second while a pedal is down, so a four second press shows up in the log.
+
+## the floating cluster: it is a screen overlay, not a thing in the cab
+
+TruckGauges builds a Canvas in RenderMode.ScreenSpaceOverlay and draws the cluster panel
+on it at localScale 0.72. An overlay canvas is composited over the finished frame, so no
+amount of moving it in the scene will make it sit in the dash, and the wheel rim can never
+occlude it. That is why it reads as a flat black rectangle floating above the steering
+wheel.
+
+To fix it properly the cluster has to become geometry in the cab: switch that canvas to
+RenderMode.WorldSpace, parent it under the cab at the binnacle position, scale it in metres
+rather than screen fractions, and let the depth test put the wheel rim in front of it where
+the rim really is. The HUD (speed, gear, fps, buttons) stays an overlay; only the cluster
+moves into the world.
+
+Order the parent set: movement first, then the cluster, then the horizon, then the cab
+lighting. Do not touch cosmetics until the truck drives.
