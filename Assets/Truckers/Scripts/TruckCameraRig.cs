@@ -11,6 +11,7 @@ public class TruckCameraRig : MonoBehaviour
     public Camera chaseCamera;
     public Camera cockpitCamera;
     public Button switchButton;
+    public TruckGauges gauges;
 
     [Header("Chase camera")]
     public Vector3 chaseOffset = new Vector3(0f, 4.2f, -9.5f);
@@ -61,6 +62,8 @@ public class TruckCameraRig : MonoBehaviour
             AudioListener l = chaseCamera.GetComponent<AudioListener>();
             if (l != null) l.enabled = !cockpit;
         }
+        if (gauges != null && gauges.canvasRoot != null)
+            gauges.canvasRoot.SetActive(cockpit);
         if (cockpitCamera != null)
         {
             cockpitCamera.enabled = cockpit;

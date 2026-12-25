@@ -149,16 +149,10 @@ public class TruckGauges : MonoBehaviour
         canvasRoot = canvasGo;
         canvasGo.transform.SetParent(transform, false);
         Canvas canvas = canvasGo.AddComponent<Canvas>();
-        if (cockpitCamera != null)
-        {
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = cockpitCamera;
-            canvas.planeDistance = 0.62f;
-        }
-        else
-        {
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        }
+        // Overlay, not a camera-plane canvas: a plane canvas depth-tests against the dashboard
+        // and disappears behind it. The rig shows and hides this with the camera mode.
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.worldCamera = cockpitCamera;
         canvas.sortingOrder = 5;
         CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
@@ -182,7 +176,7 @@ public class TruckGauges : MonoBehaviour
         clusterT.anchorMin = new Vector2(0.5f, 0f);
         clusterT.anchorMax = new Vector2(0.5f, 0f);
         clusterT.pivot = new Vector2(0.5f, 0f);
-        clusterT.anchoredPosition = new Vector2(0f, 95f);
+        clusterT.anchoredPosition = new Vector2(0f, 105f);
         clusterT.sizeDelta = new Vector2(512, 262);
         clusterT.localScale = Vector3.one * 0.72f;
 

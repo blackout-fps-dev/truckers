@@ -746,6 +746,7 @@ public static class TruckBuild
         gauges.truck = vehicle;
         gauges.cameraRig = camRig;
         gauges.cockpitCamera = cock;
+        camRig.gauges = gauges;
 
         GameObject audioGo = new GameObject("TruckAudio");
         audioGo.transform.SetParent(truckRoot.transform, false);
@@ -869,6 +870,7 @@ public static class TruckBuild
         if (gauges != null)
         {
             gauges.cockpitCamera = cock;
+        camRig.gauges = gauges;
             gauges.BuildNow();
             if (gauges.canvasRoot != null) gauges.canvasRoot.SetActive(true);
         }
@@ -877,6 +879,8 @@ public static class TruckBuild
         // 3. the cab, tipped down at the cluster
         cock.transform.rotation = (anchor != null ? anchor.rotation : cock.transform.rotation) * Quaternion.Euler(16f, 0f, 0f);
         RenderCamera(cock, outDir + "/still-dash.png", 1280, 720);
+
+        if (gauges != null && gauges.canvasRoot != null) gauges.canvasRoot.SetActive(false);
 
         // 4. three quarters from the front left
         chase.transform.position = rc + new Vector3(-L * 0.55f, L * 0.30f, L * 0.80f);
