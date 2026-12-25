@@ -8,6 +8,9 @@ public class TruckVehicle : MonoBehaviour
     [Header("Wheels")]
     public WheelCollider[] steerWheels;
     public WheelCollider[] driveWheels;
+    // build 1 drives on a collider body, not on wheel colliders: on the device the wheel
+    // colliders never made contact and the whole rig fell through the road
+    public bool arcade = false;
     public Transform[] wheelVisuals;      // optional, spun to match
 
     [Header("Engine")]
@@ -182,6 +185,34 @@ public class TruckVehicle : MonoBehaviour
             for (int i = 0; i < steerWheels.Length; i++)
                 if (steerWheels[i] != null)
                     steerWheels[i].steerAngle = steer * lockDeg;
+
+        // ---- arcade drive on the collider body ----
+        if (arcade)
+        {
+            float fwd = Vector3.Dot(v, transform.forward);
+            float accel = 0f;
+            if (engineOn && gear != 0 && shiftTimer <= 0f)
+                accel = throttle * (gear < 0 ? -1.8f : 1.8f) * Mathf.Clamp01(engineTorque / Mathf.Max(1f, maxTorque));
+            if (brake > 0.05f) accel = -Mathf.Sign(fwd) * 5.5f * brake;
+            if (handbrake) accel = -Mathf.Sign(fwd) * 3.0f;
+
+            bool speeding = Mathf.Abs(fwd) > maxSpeedKmh / 3.6f && Mathf.Sign(accel) == Mathf.Sign(fwd);
+            if (!speeding && Mathf.Abs(accel) > 0.001f)
+                rb.AddForce(transform.forward * accel * rb.mass, ForceMode.Force);
+
+            // grip: take the sideways slide out, so it tracks instead of drifting
+            Vector3 lateral = Vector3.Dot(rb.linearVelocity, transform.right) * transform.right;
+            rb.AddForce(-lateral * rb.mass * 3.0f, ForceMode.Force);
+
+            // steering turns the body, scaled by how fast it is actually rolling
+            float rolling = Mathf.Clamp01(Mathf.Abs(fwd) / 4f);
+            float yaw = steer * lockDeg * 0.55f * rolling * Mathf.Sign(fwd >= 0f ? 1f : -1f) * dt;
+            if (Mathf.Abs(fwd) > 0.3f)
+                rb.MoveRotation(rb.rotation * Quaternion.Euler(0f, yaw, 0f));
+
+            speedKmh = Mathf.Abs(fwd) * 3.6f;
+            wheelSpin = Mathf.Clamp01(Mathf.Abs(throttle) * (1f - rolling) * 0.8f);
+        }
 
         // ---- keep it from tipping ----
         Vector3 up = transform.up;

@@ -501,48 +501,26 @@ public static class TruckBuild
         float rearZ = tb2.center.z - len * 0.28f;
         float halfX = wid * 0.38f;
 
-        GameObject wcRoot = new GameObject("WheelColliders");
-        wcRoot.transform.SetParent(truckRoot.transform, false);
+        // Build 1 body: a collider body that sits on the road. The wheel colliders never made
+        // contact on the device (the rig held nothing and fell), so the truck drives on
+        // colliders here; suspension feel comes back when that is fixed properly.
+        GameObject cabBox = new GameObject("CabCollider");
+        cabBox.transform.SetParent(truckRoot.transform, false);
+        BoxCollider cb = cabBox.AddComponent<BoxCollider>();
+        cb.center = new Vector3(0f, 1.0f, 1.6f);
+        cb.size = new Vector3(2.55f, 2.0f, 2.8f);
 
-        List<WheelCollider> steer = new List<WheelCollider>();
-        List<WheelCollider> drive = new List<WheelCollider>();
-
-        WheelCollider MakeWheel(string name, float x, float z, bool isSteer, bool isDrive)
-        {
-            GameObject go = new GameObject(name);
-            go.transform.SetParent(wcRoot.transform, false);
-            go.transform.localPosition = new Vector3(x, wr + 0.03f, z);
-            WheelCollider w = go.AddComponent<WheelCollider>();
-            w.radius = wr;
-            w.suspensionDistance = 0.18f;
-            w.mass = 80f;
-            JointSpring spring = w.suspensionSpring;
-            spring.spring = 45000f;
-            spring.damper = 8000f;
-            spring.targetPosition = 0.5f;
-            w.suspensionSpring = spring;
-            WheelFrictionCurve fwd = w.forwardFriction;
-            fwd.extremumSlip = 0.4f; fwd.extremumValue = 0.9f; fwd.asymptoteSlip = 0.9f; fwd.asymptoteValue = 0.75f; fwd.stiffness = 1.8f;
-            w.forwardFriction = fwd;
-            WheelFrictionCurve side = w.sidewaysFriction;
-            side.extremumSlip = 0.28f; side.extremumValue = 0.85f; side.asymptoteSlip = 0.6f; side.asymptoteValue = 0.6f; side.stiffness = 1.5f;
-            w.sidewaysFriction = side;
-            if (isSteer) steer.Add(w);
-            if (isDrive) drive.Add(w);
-            return w;
-        }
-
-        MakeWheel("FL", -halfX, frontZ, true, false);
-        MakeWheel("FR", halfX, frontZ, true, false);
-        MakeWheel("RLi", -halfX * 0.92f, rearZ, false, true);
-        MakeWheel("RLo", -halfX * 1.16f, rearZ, false, true);
-        MakeWheel("RRi", halfX * 0.92f, rearZ, false, true);
-        MakeWheel("RRo", halfX * 1.16f, rearZ, false, true);
-        Debug.Log("TRUCKERS: wheels frontZ " + frontZ + " rearZ " + rearZ + " halfX " + halfX);
+        GameObject rearBox = new GameObject("RearCollider");
+        rearBox.transform.SetParent(truckRoot.transform, false);
+        BoxCollider rb2 = rearBox.AddComponent<BoxCollider>();
+        rb2.center = new Vector3(0f, 0.6f, -1.3f);
+        rb2.size = new Vector3(2.55f, 1.2f, 1.6f);
+        Debug.Log("TRUCKERS: truck body colliders cab " + cb.center + " " + cb.size + " rear " + rb2.center + " " + rb2.size);
 
         TruckVehicle vehicle = truckRoot.AddComponent<TruckVehicle>();
-        vehicle.steerWheels = steer.ToArray();
-        vehicle.driveWheels = drive.ToArray();
+        vehicle.arcade = true;
+        vehicle.steerWheels = new WheelCollider[0];
+        vehicle.driveWheels = new WheelCollider[0];
 
         // cockpit anchor: the driver's head, read off the seat and the windscreen
         float seatTop = seW.size.sqrMagnitude > 0f ? seW.center.y + seW.size.y * 0.5f : tb2.center.y + hgt * 0.22f;
@@ -636,7 +614,14 @@ public static class TruckBuild
         Debug.Log("TRUCKERS: T1 placed center " + tB2.center + " size " + tB2.size + " min y " + tB2.min.y + " rot " + tBestQ.eulerAngles);
         Debug.Log("TRUCKERS: hitch " + hitchW + " kingpinZ " + kingpinZ);
 
-        // trailer wheels: colliders for the physics, plain cylinders for the picture
+        // trailer body collider and its wheels
+        GameObject trailerBox = new GameObject("TrailerBody");
+        trailerBox.transform.SetParent(trailerRoot.transform, false);
+        BoxCollider tbc = trailerBox.AddComponent<BoxCollider>();
+        tbc.center = new Vector3(0f, 0.6f, -5.00f);
+        tbc.size = new Vector3(2.44f, 1.2f, 4.4f);
+        Debug.Log("TRUCKERS: trailer body collider " + tbc.center + " " + tbc.size);
+
         GameObject twc = new GameObject("TrailerWheels");
         twc.transform.SetParent(trailerRoot.transform, false);
         float tWheelR = 0.5f;
@@ -650,13 +635,6 @@ public static class TruckBuild
                 GameObject go = new GameObject("TWheel");
                 go.transform.SetParent(twc.transform, false);
                 go.transform.localPosition = new Vector3(sx, tWheelR, az);
-                WheelCollider w = go.AddComponent<WheelCollider>();
-                w.radius = tWheelR;
-                w.suspensionDistance = 0.12f;
-                w.mass = 60f;
-                JointSpring s = w.suspensionSpring;
-                s.spring = 30000f; s.damper = 6000f; s.targetPosition = 0.5f;
-                w.suspensionSpring = s;
 
                 GameObject vis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 vis.name = "TWheelVis";
@@ -667,7 +645,6 @@ public static class TruckBuild
                 Object.DestroyImmediate(vis.GetComponent<Collider>());
                 vis.GetComponent<MeshRenderer>().sharedMaterial = tyreMat;
 
-                // a rim, so a wheel reads as a wheel and not as a black disc lying on the road
                 GameObject rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 rim.name = "TRim";
                 rim.transform.SetParent(go.transform, false);
