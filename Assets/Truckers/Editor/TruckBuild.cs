@@ -569,6 +569,9 @@ public static class TruckBuild
         hud.cameraRig = camRig;
         hud.audioRig = audioRig;
 
+        GameObject statsGo = new GameObject("Stats");
+        statsGo.AddComponent<TruckStats>();
+
         // event system so the touch buttons work
         GameObject es = new GameObject("EventSystem");
         es.AddComponent<UnityEngine.EventSystems.EventSystem>();
