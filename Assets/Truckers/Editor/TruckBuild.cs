@@ -820,10 +820,12 @@ public static class TruckBuild
         foreach (MeshRenderer mr in model.GetComponentsInChildren<MeshRenderer>(true))
         {
             Bounds b = mr.bounds;
-            if (Mathf.Abs(b.center.x - eye.x) > 0.35f) continue;
-            if (b.center.y > eye.y - 0.05f || b.center.y < eye.y - 0.55f) continue;
-            if (b.center.z < eye.z + 0.05f || b.center.z > eye.z + 0.55f) continue;
-            if (b.size.x < 0.15f || b.size.x > 0.70f) continue;
+            // the wheel sits about 0.2 m in front of the eye and the binnacle is behind it, so
+            // the region starts past the wheel: emission on the wheel is what build 41 proved
+            if (Mathf.Abs(b.center.x - eye.x) > 0.45f) continue;
+            if (b.center.y > eye.y - 0.10f || b.center.y < eye.y - 0.60f) continue;
+            if (b.center.z < eye.z + 0.32f || b.center.z > eye.z + 0.90f) continue;
+            if (b.size.x < 0.12f || b.size.x > 0.90f) continue;
             foreach (Material m in mr.sharedMaterials)
             {
                 if (m == null) continue;
@@ -836,7 +838,7 @@ public static class TruckBuild
                 if (hasEmitMap && tex != null) m.SetTexture("_EmissionMap", tex);
                 // deliberately far too bright for one build: this proves whether emission on this
                 // material does anything at all before I tune it to something subtle
-                if (hasEmitCol) m.SetColor("_EmissionColor", new Color(3.0f, 2.7f, 2.2f));
+                if (hasEmitCol) m.SetColor("_EmissionColor", new Color(0.42f, 0.40f, 0.34f));
                 m.EnableKeyword("_EMISSION");
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             }
