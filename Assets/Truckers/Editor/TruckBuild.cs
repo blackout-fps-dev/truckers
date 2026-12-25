@@ -359,6 +359,14 @@ public static class TruckBuild
         road.isStatic = true;
         MeshCollider roadCol = road.AddComponent<MeshCollider>();
         roadCol.sharedMesh = road.GetComponent<MeshFilter>().sharedMesh;
+        // default friction (0.6) is more than a loaded truck's drive force can beat, so the
+        // road gets a tyre-friendly surface or nothing moves
+        PhysicMaterial roadPhysics = new PhysicMaterial("RoadSurface");
+        roadPhysics.dynamicFriction = 0.35f;
+        roadPhysics.staticFriction = 0.35f;
+        roadPhysics.frictionCombine = PhysicMaterialCombine.Multiply;
+        roadCol.material = roadPhysics;
+        groundCol.material = roadPhysics;
 
         Material shoulderMat = Mat("Shoulder", new Color(0.52f, 0.47f, 0.38f), 0.06f, 0f);
         MeshObject("ShoulderLeft", BuildRoad(-150f, 7000f, 10f, 2.0f, 0.01f, 8f, -5.6f), shoulderMat, world.transform);
