@@ -198,7 +198,7 @@ public class TruckCluster3D : MonoBehaviour
         m.vertices = v;
         m.triangles = tris;
         m.RecalculateNormals();
-        MakeMesh("housing", root, m, Mat("ClusterHousing", new Color(0.055f, 0.056f, 0.062f)), 0f);
+        MakeMesh("housing", root, m, Mat("ClusterHousing", new Color(0.085f, 0.087f, 0.095f)), 0f);
     }
 
     void Disc(Transform parent, string name, Vector2 centre, float radius, Material mat, float z)

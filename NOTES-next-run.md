@@ -244,3 +244,10 @@ The faces are 21,22,26 now. The glass streak had a hard edge where it stopped; i
 quadratic falloff at 0.105 peak plus a 0.018 tint. Dropped back to 0.196 below the eye so the
 dials clear the wheel's hub, dials at 0.385 of the height and 0.225 of the width apart so both
 fit inside the rim opening, bezel ring wider and brighter.
+
+## build 55: the glass is a reflection line, not a band
+
+A broad bright band across the top of the binnacle reads as a smudge on the glass however soft
+its falloff is. Build 55 leaves a 0.014 tint and one thin specular line at 0.115 peak, angled
+across the upper left, which is what a single reflection actually looks like. The housing is
+0.085 rather than 0.055, so its edge reads as a hood rather than a black outline.
