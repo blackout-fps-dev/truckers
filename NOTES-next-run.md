@@ -83,3 +83,21 @@ moves into the world.
 
 Order the parent set: movement first, then the cluster, then the horizon, then the cab
 lighting. Do not touch cosmetics until the truck drives.
+
+## how to build the binnacle, concretely
+
+In TruckGauges.Build(): drop the CanvasScaler, set canvas.renderMode = WorldSpace, give the
+canvas RectTransform a sizeDelta of 512x262 and a localScale of about 0.0008, which makes
+the cluster roughly 0.41 m by 0.21 m, the size of a real Scania cluster. Parent it under the
+cab (not the camera) and place it just proud of the dash face, below the wheel centre, so it
+sits between the dash surface and the rim instead of behind the dash. A world-space canvas
+depth-tests, so the rim will occlude it where the rim really is, and the cluster will not
+overlap it from the driver's eye.
+
+The old code moved to Overlay because a plane canvas disappeared behind the dashboard. That
+is a placement problem, not a reason to leave the world: the panel has to be in front of the
+dash face, not inside it.
+
+Then give it a binnacle so it reads as recessed rather than pasted on: a dark bezel frame
+around the panel and a hood over the top, both as small boxes in the cab, in the same dark
+plastic material as the dash. Keep the HUD an overlay.
