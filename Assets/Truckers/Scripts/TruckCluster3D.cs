@@ -8,8 +8,8 @@ public class TruckCluster3D : MonoBehaviour
     public TruckVehicle truck;
     public Transform eye;
 
-    public float reach = 0.62f;      // metres in front of the driver's eye
-    public float drop = 0.34f;       // metres below the eye
+    public float reach = 0.52f;      // metres in front of the driver's eye
+    public float drop = 0.30f;       // metres below the eye
     public float width = 0.34f;      // real cluster width
     public float height = 0.19f;
 
@@ -62,17 +62,27 @@ public class TruckCluster3D : MonoBehaviour
         return pivot.transform;
     }
 
+    // a two-sided quad: the winding cannot hide it, which is what happened to every canvas
+    // attempt and would happen to a one-sided primitive too
+    static Mesh QuadMesh(float w, float h)
+    {
+        Mesh m = new Mesh();
+        float x = w * 0.5f, y = h * 0.5f;
+        m.vertices = new Vector3[] { new Vector3(-x, -y, 0f), new Vector3(x, -y, 0f), new Vector3(x, y, 0f), new Vector3(-x, y, 0f) };
+        m.uv = new Vector2[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
+        m.triangles = new int[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
+        m.RecalculateNormals();
+        return m;
+    }
+
     GameObject Quad(Transform parent, string name, Vector2 centre, Vector2 size, Material mat, float angleDeg)
     {
-        GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        Collider col = q.GetComponent<Collider>();
-        if (col != null) { if (Application.isPlaying) Object.Destroy(col); else Object.DestroyImmediate(col); }
-        q.name = name;
+        GameObject q = new GameObject(name);
         q.transform.SetParent(parent, false);
         q.transform.localPosition = new Vector3(centre.x, centre.y, 0f);
         q.transform.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
-        q.transform.localScale = new Vector3(size.x, size.y, 1f);
-        MeshRenderer mr = q.GetComponent<MeshRenderer>();
+        q.AddComponent<MeshFilter>().sharedMesh = QuadMesh(size.x, size.y);
+        MeshRenderer mr = q.AddComponent<MeshRenderer>();
         mr.sharedMaterial = mat;
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         mr.receiveShadows = false;
@@ -84,18 +94,24 @@ public class TruckCluster3D : MonoBehaviour
         const int seg = 32;
         Vector3[] v = new Vector3[seg + 1];
         int[] t = new int[seg * 3];
+        // two-sided: the disc is visible from either side
         v[0] = Vector3.zero;
         for (int i = 0; i < seg; i++)
         {
             float a = (i / (float)seg) * Mathf.PI * 2f;
             v[i + 1] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0f);
         }
+        int[] tt = new int[seg * 6];
         for (int i = 0; i < seg; i++)
         {
-            t[i * 3] = 0;
-            t[i * 3 + 1] = i + 1;
-            t[i * 3 + 2] = (i + 1) % seg + 1;
+            int a = i + 1, b = (i + 1) % seg + 1;
+            t[i * 3] = 0; t[i * 3 + 1] = a; t[i * 3 + 2] = b;
+            tt[i * 6] = 0; tt[i * 6 + 1] = b; tt[i * 6 + 2] = a;
         }
+        int[] both = new int[t.Length + tt.Length];
+        System.Array.Copy(t, both, t.Length);
+        System.Array.Copy(tt, 0, both, t.Length, tt.Length);
+        t = both;
         Mesh m = new Mesh();
         m.vertices = v;
         m.triangles = t;
