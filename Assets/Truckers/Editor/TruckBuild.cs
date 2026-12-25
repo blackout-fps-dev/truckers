@@ -847,6 +847,24 @@ public static class TruckBuild
         }
         Debug.Log("TRUCKERS: lit cluster parts " + litParts);
 
+        // ---- a real light on the painted dials ----
+        // The cluster in this model is painted into the dash texture, not modelled, so the way to
+        // read it is to light the dash face itself: a small warm spot aimed at the binnacle from
+        // just under the driver's line of sight.
+        GameObject dashLightGo = new GameObject("DashClusterLight");
+        dashLightGo.transform.SetParent(truckRoot.transform, false);
+        Vector3 dlPos = eye + new Vector3(0f, -0.28f, 0.34f);
+        dashLightGo.transform.position = dlPos;
+        dashLightGo.transform.rotation = Quaternion.LookRotation((eye + new Vector3(0f, -0.42f, 0.72f)) - dlPos, Vector3.up);
+        Light dashLight = dashLightGo.AddComponent<Light>();
+        dashLight.type = LightType.Spot;
+        dashLight.spotAngle = 55f;
+        dashLight.range = 1.6f;
+        dashLight.intensity = 2.4f;
+        dashLight.color = new Color(1f, 0.93f, 0.82f);
+        dashLight.shadows = LightShadows.None;
+        Debug.Log("TRUCKERS: dash cluster light at " + dlPos + " aimed at " + (eye + new Vector3(0f, -0.42f, 0.72f)));
+
         // ---- gauges, hud, audio ----
         GameObject gaugesGo = new GameObject("Gauges", typeof(RectTransform));
         gaugesGo.transform.SetParent(rig.transform, false);
