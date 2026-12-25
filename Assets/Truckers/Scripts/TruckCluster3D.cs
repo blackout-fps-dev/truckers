@@ -31,15 +31,15 @@ public class TruckCluster3D : MonoBehaviour
         go.transform.SetPositionAndRotation(pos, rot);
         root = go.transform;
 
-        panelMat = Mat("ClusterPanel", new Color(0.035f, 0.035f, 0.04f));
-        faceMat = Mat("ClusterFace", new Color(0.02f, 0.02f, 0.025f));
-        tickMat = Mat("ClusterTick", new Color(0.85f, 0.87f, 0.9f));
+        panelMat = Mat("ClusterPanel", new Color(0.10f, 0.10f, 0.11f));
+        faceMat = Mat("ClusterFace", new Color(0.055f, 0.06f, 0.07f));
+        tickMat = Mat("ClusterTick", new Color(0.95f, 0.96f, 1f));
         speedMat = Mat("ClusterSpeedNeedle", new Color(1f, 0.82f, 0.2f));
         rpmMat = Mat("ClusterRpmNeedle", new Color(1f, 0.3f, 0.22f));
 
         Quad(root, "panel", Vector2.zero, new Vector2(width, height), panelMat, 0f);
-        speedNeedle = Dial(new Vector2(-width * 0.23f, -height * 0.02f), height * 0.40f, speedMat);
-        rpmNeedle = Dial(new Vector2(width * 0.23f, -height * 0.02f), height * 0.40f, rpmMat);
+        speedNeedle = Dial(new Vector2(-width * 0.24f, -height * 0.02f), height * 0.44f, speedMat);
+        rpmNeedle = Dial(new Vector2(width * 0.24f, -height * 0.02f), height * 0.44f, rpmMat);
         Debug.Log("TRUCKERS: cluster3d at " + pos + " size " + width + "x" + height);
     }
 
@@ -50,7 +50,7 @@ public class TruckCluster3D : MonoBehaviour
         {
             float a = Mathf.Lerp(135f, -135f, i / 11f) * Mathf.Deg2Rad;
             Vector2 p = centre + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * radius * 0.82f;
-            Quad(root, "tick", p, new Vector2(radius * 0.05f, radius * 0.16f), tickMat, -a * Mathf.Rad2Deg);
+            Quad(root, "tick", p, new Vector2(radius * 0.09f, radius * 0.24f), tickMat, -a * Mathf.Rad2Deg);
         }
         GameObject n = Quad(root, "needle", centre, new Vector2(radius * 0.07f, radius * 0.78f), needleMat, 0f);
         n.transform.localPosition = new Vector3(centre.x, centre.y + radius * 0.32f, -0.002f);
