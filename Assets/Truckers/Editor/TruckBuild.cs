@@ -425,8 +425,11 @@ public static class TruckBuild
         if (trailer == null) throw new System.Exception("T1 model missing");
         trailer.name = "T1_Container";
         ReplaceMaterials(trailer, false);
-        float tScale = 1f;
+        // T1 comes in at about a hundredth of a metre per unit: scale it by measurement
+        Bounds rawT = RendererBounds(trailer);
+        float tScale = rawT.size.z > 0.001f ? 10.5f / rawT.size.z : 1f;
         trailer.transform.localScale = Vector3.one * tScale;
+        Debug.Log("TRUCKERS: T1 scale " + tScale);
 
         // a trailer's axles sit at one end, so the end without them is the front:
         // turn the model round if its wheels came in on the +Z side
