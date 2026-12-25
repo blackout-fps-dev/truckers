@@ -395,6 +395,9 @@ public static class TruckBuild
             Bounds gl = GroupBounds(model, "glass");
             Bounds ty = GroupBounds(model, "3___default");
             float up = 0f, front = 0f;
+            if (gl.size.sqrMagnitude <= 0f)
+                throw new System.Exception("TRUCKERS: no glass material on " + K1Path
+                    + " — the orientation check cannot run, so the truck would be placed blind");
             if (gl.size.sqrMagnitude > 0f && ty.size.sqrMagnitude > 0f)
                 up = (gl.center.y - ty.center.y) / Mathf.Max(0.001f, all.size.y);
             if (gl.size.sqrMagnitude > 0f)
@@ -735,12 +738,12 @@ public static class TruckBuild
         Bounds rigB = RendererBounds(truck);
         if (trailer != null) rigB.Encapsulate(RendererBounds(trailer));
         float L = Mathf.Max(rigB.size.z, 8f);
-        Vector3 c = rigB.center;
-        Debug.Log("TRUCKERS: stills rig center " + c + " len " + L);
+        Vector3 rc = rigB.center;
+        Debug.Log("TRUCKERS: stills rig center " + rc + " len " + L);
 
         // 1. the chase camera exactly as the player gets it
-        chase.transform.position = c + new Vector3(0f, L * 0.42f, -L * 1.05f);
-        Vector3 look = c + Vector3.up * 1.4f + Vector3.forward * (L * 0.25f);
+        chase.transform.position = rc + new Vector3(0f, L * 0.42f, -L * 1.05f);
+        Vector3 look = rc + Vector3.up * 1.4f + Vector3.forward * (L * 0.25f);
         chase.transform.rotation = Quaternion.LookRotation(look - chase.transform.position, Vector3.up);
         RenderCamera(chase, outDir + "/still-chase.png", 1280, 720);
 
@@ -765,17 +768,17 @@ public static class TruckBuild
         RenderCamera(cock, outDir + "/still-dash.png", 1280, 720);
 
         // 4. three quarters from the front left
-        chase.transform.position = c + new Vector3(-L * 0.55f, L * 0.30f, L * 0.80f);
-        chase.transform.rotation = Quaternion.LookRotation(c + Vector3.up * 1.0f - chase.transform.position, Vector3.up);
+        chase.transform.position = rc + new Vector3(-L * 0.55f, L * 0.30f, L * 0.80f);
+        chase.transform.rotation = Quaternion.LookRotation(rc + Vector3.up * 1.0f - chase.transform.position, Vector3.up);
         RenderCamera(chase, outDir + "/still-outside.png", 1280, 720);
 
         // 5. straight down the left side
-        chase.transform.position = c + new Vector3(-L * 1.05f, L * 0.16f, 0f);
-        chase.transform.rotation = Quaternion.LookRotation(c + Vector3.up * 1.0f - chase.transform.position, Vector3.up);
+        chase.transform.position = rc + new Vector3(-L * 1.05f, L * 0.16f, 0f);
+        chase.transform.rotation = Quaternion.LookRotation(rc + Vector3.up * 1.0f - chase.transform.position, Vector3.up);
         RenderCamera(chase, outDir + "/still-side.png", 1280, 720);
 
         // 6. top down, to check the rig sits on the road and faces the right way
-        chase.transform.position = c + new Vector3(0f, L * 1.45f, 0f);
+        chase.transform.position = rc + new Vector3(0f, L * 1.45f, 0f);
         chase.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
         RenderCamera(chase, outDir + "/still-top.png", 900, 900);
     }
