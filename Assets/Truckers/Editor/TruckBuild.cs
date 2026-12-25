@@ -19,6 +19,14 @@ public static class TruckBuild
     const float K1TargetHeight = 3.99f;
     const float T1TargetLength = 7.2f;
 
+    // Compile-only entry point for the CI compile check: Unity has already compiled every
+    // script by the time this runs, so reaching it means the project compiles.
+    public static void CompileCheck()
+    {
+        Debug.Log("TRUCKERS: COMPILE CHECK OK");
+        EditorApplication.Exit(0);
+    }
+
     [MenuItem("Truckers/Build APK")]
     public static void BuildApk()
     {
