@@ -135,9 +135,9 @@ public class TruckVehicle : MonoBehaviour
         // ---- automatic gearbox ----
         if (engineOn && automatic && shiftTimer <= 0f && gear > 0)
         {
-            float up = maxRpm * 0.86f, down = maxRpm * 0.42f;
-            if (rpmSmooth > up && gear < gearCount) { gear++; shiftTimer = shiftTime; }
-            else if (rpmSmooth < down && gear > 1) { gear--; shiftTimer = shiftTime; }
+            float shiftUpRpm = maxRpm * 0.86f, shiftDownRpm = maxRpm * 0.42f;
+            if (rpmSmooth > shiftUpRpm && gear < gearCount) { gear++; shiftTimer = shiftTime; }
+            else if (rpmSmooth < shiftDownRpm && gear > 1) { gear--; shiftTimer = shiftTime; }
         }
 
         // ---- torque ----
