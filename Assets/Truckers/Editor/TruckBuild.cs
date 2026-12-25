@@ -870,7 +870,6 @@ public static class TruckBuild
         if (gauges != null)
         {
             gauges.cockpitCamera = cock;
-        camRig.gauges = gauges;
             gauges.BuildNow();
             if (gauges.canvasRoot != null) gauges.canvasRoot.SetActive(true);
         }
