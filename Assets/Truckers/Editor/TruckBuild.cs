@@ -75,6 +75,9 @@ public static class TruckBuild
         QualitySettings.antiAliasing = 2;
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = 60;
+        // a 7 t tractor dragging a 5.5 t trailer needs a stiffer solver than the default
+        Physics.defaultSolverIterations = 12;
+        Physics.defaultSolverVelocityIterations = 4;
     }
 
     // ---------------------------------------------------------------- scene
@@ -419,9 +422,27 @@ public static class TruckBuild
         if (trailer == null) throw new System.Exception("T1 model missing");
         trailer.name = "T1_Container";
         ReplaceMaterials(trailer, false);
-        Bounds tb = RendererBounds(trailer);
         float tScale = 1f;
         trailer.transform.localScale = Vector3.one * tScale;
+
+        // a trailer's axles sit at one end, so the end without them is the front:
+        // turn the model round if its wheels came in on the +Z side
+        float wheelZ = 0f;
+        int wheelN = 0;
+        foreach (MeshRenderer mr in trailer.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            if (mr.transform.name.ToLower().Contains("wheel") && !mr.transform.name.ToLower().Contains("lod"))
+            {
+                wheelZ += mr.bounds.center.z;
+                wheelN++;
+            }
+        }
+        if (wheelN > 0 && wheelZ / wheelN > 0f)
+        {
+            trailer.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            Debug.Log("TRUCKERS: trailer turned round, axles were at +Z (" + wheelN + " wheel meshes)");
+        }
+        Bounds tb = RendererBounds(trailer);
         Debug.Log("TRUCKERS: T1 raw size " + tb.size + " center " + tb.center);
 
         GameObject trailerRoot = new GameObject("Trailer");
