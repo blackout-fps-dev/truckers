@@ -17,7 +17,7 @@ public static class TruckBuild
 
     // measured from the model: 54.55 units tall (cab roof 3.99 m), wheel diameter 13.8 units
     const float K1TargetHeight = 3.99f;
-    const float T1TargetLength = 12.2f;
+    const float T1TargetLength = 7.2f;
 
     [MenuItem("Truckers/Build APK")]
     public static void BuildApk()
@@ -361,10 +361,10 @@ public static class TruckBuild
             d.name = "Dune" + i;
             d.transform.SetParent(world.transform, false);
             float side = (i % 2 == 0) ? -1f : 1f;
-            float x = side * Random.Range(70f, 420f);
+            float x = side * Random.Range(170f, 520f);
             float z = Random.Range(-50f, 2600f);
-            d.transform.position = new Vector3(x, -6f, z);
-            d.transform.localScale = new Vector3(Random.Range(120f, 320f), Random.Range(18f, 42f), Random.Range(120f, 300f));
+            d.transform.position = new Vector3(x, -16f, z);
+            d.transform.localScale = new Vector3(Random.Range(70f, 190f), Random.Range(12f, 30f), Random.Range(70f, 190f));
             d.GetComponent<MeshRenderer>().sharedMaterial = duneMat;
             Object.DestroyImmediate(d.GetComponent<Collider>());
         }
@@ -440,6 +440,13 @@ public static class TruckBuild
         Debug.Log("TRUCKERS: K1 glass " + glW.center + " " + glW.size);
         Debug.Log("TRUCKERS: K1 tyres " + tyW.center + " " + tyW.size);
         Debug.Log("TRUCKERS: K1 seats " + seW.center + " " + seW.size);
+        foreach (MeshRenderer mr in model.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            Bounds bb = mr.bounds;
+            if (bb.center.y > 1.2f && bb.center.z > 0.4f && bb.size.magnitude > 0.05f)
+                Debug.Log("TRUCKERS: cab part " + mr.sharedMaterial.name + " on " + mr.gameObject.name
+                    + " center " + bb.center + " size " + bb.size);
+        }
 
         float frontZ = tb2.center.z + len * 0.27f;
         float rearZ = tb2.center.z - len * 0.28f;
@@ -489,14 +496,15 @@ public static class TruckBuild
         vehicle.driveWheels = drive.ToArray();
 
         // cockpit anchor: the driver's head, read off the seat and the windscreen
+        float seatTop = seW.size.sqrMagnitude > 0f ? seW.center.y + seW.size.y * 0.5f : tb2.center.y + hgt * 0.22f;
         Vector3 eye = new Vector3(
             seW.size.sqrMagnitude > 0f ? seW.center.x : tb2.center.x - wid * 0.22f,
-            glW.size.sqrMagnitude > 0f ? glW.center.y - hgt * 0.11f : tb2.center.y + hgt * 0.28f,
-            glW.size.sqrMagnitude > 0f ? glW.center.z - len * 0.10f : tb2.center.z + len * 0.2f);
+            seatTop + 0.06f,
+            glW.size.sqrMagnitude > 0f ? glW.center.z - 0.80f : tb2.center.z + len * 0.14f);
         GameObject anchor = new GameObject("CockpitAnchor");
         anchor.transform.SetParent(truckRoot.transform, false);
         anchor.transform.localPosition = truckRoot.transform.InverseTransformPoint(eye);
-        anchor.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.06f, 1f), Vector3.up);
+        anchor.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.14f, 1f), Vector3.up);
         Debug.Log("TRUCKERS: cockpit eye " + eye);
 
         // ---- trailer ----
@@ -635,7 +643,7 @@ public static class TruckBuild
         GameObject cockGo = new GameObject("CockpitCamera");
         cockGo.transform.SetParent(rig.transform, false);
         Camera cock = cockGo.AddComponent<Camera>();
-        cock.fieldOfView = 68f;
+        cock.fieldOfView = 60f;
         cock.nearClipPlane = 0.03f;
         cock.farClipPlane = 900f;
         cock.enabled = false;

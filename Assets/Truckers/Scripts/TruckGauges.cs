@@ -172,7 +172,7 @@ public class TruckGauges : MonoBehaviour
         crt.anchorMin = new Vector2(0.5f, 0f);
         crt.anchorMax = new Vector2(0.5f, 0f);
         crt.pivot = new Vector2(0.5f, 0f);
-        crt.anchoredPosition = new Vector2(0f, 150f);
+        crt.anchoredPosition = new Vector2(0f, -70f);
         crt.sizeDelta = new Vector2(512, 262);
 
         RectTransform bg = MakeImage(canvasGo.transform, "panel", null, Vector2.zero, new Vector2(500, 250));
