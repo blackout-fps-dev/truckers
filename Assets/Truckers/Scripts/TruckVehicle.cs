@@ -1,0 +1,220 @@
+using UnityEngine;
+
+// Truck physics for build 1: heavy tractor + trailer, manual or automatic gearbox,
+// engine rpm driving the sound and the gauges.
+[RequireComponent(typeof(Rigidbody))]
+public class TruckVehicle : MonoBehaviour
+{
+    [Header("Wheels")]
+    public WheelCollider[] steerWheels;
+    public WheelCollider[] driveWheels;
+    public Transform[] wheelVisuals;      // optional, spun to match
+
+    [Header("Engine")]
+    public float idleRpm = 550f;
+    public float maxRpm = 2200f;
+    public float maxTorque = 2300f;
+    public float finalDrive = 3.08f;
+    public float[] gearRatios = { 12.5f, 9.4f, 7.1f, 5.4f, 4.2f, 3.3f, 2.6f, 2.05f, 1.62f, 1.28f, 1.0f, 0.78f };
+    public bool automatic = false;
+    public float shiftTime = 0.55f;
+
+    [Header("Brakes and limits")]
+    public float maxBrakeTorque = 3000f;
+    public float handbrakeTorque = 7000f;
+    public float engineBrakeTorque = 260f;
+    public float maxSpeedKmh = 90f;
+    public float fuelCapacity = 400f;
+
+    // ---- state read by the gauges, the sound and the HUD ----
+    public bool engineOn { get; private set; }
+    public float engineRpm { get; private set; }
+    public int gear { get; private set; }          // -1 reverse, 0 neutral, 1..12 forward
+    public int gearCount { get { return gearRatios.Length; } }
+    public float speedKmh { get; private set; }
+    public float fuel { get; private set; }
+    public float throttle { get; set; }
+    public float brake { get; set; }
+    public float steer { get; set; }
+    public bool handbrake { get; set; }
+    public float wheelSpin { get; private set; }   // 0..1 slip, for tyre sound
+
+    Rigidbody rb;
+    float shiftTimer;
+    float rpmSmooth;
+
+    void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        fuel = fuelCapacity;
+        engineRpm = 0f;
+        gear = 0;
+    }
+
+    public void StartEngine()
+    {
+        if (engineOn) return;
+        engineOn = true;
+        engineRpm = idleRpm * 0.4f;
+    }
+
+    public void StopEngine()
+    {
+        engineOn = false;
+        throttle = 0f;
+    }
+
+    public void ToggleEngine()
+    {
+        if (engineOn) StopEngine(); else StartEngine();
+    }
+
+    public void ShiftUp()
+    {
+        if (shiftTimer > 0f || !engineOn) return;
+        if (gear < gearCount)
+        {
+            gear++;
+            shiftTimer = shiftTime;
+        }
+    }
+
+    public void ShiftDown()
+    {
+        if (shiftTimer > 0f || !engineOn) return;
+        if (gear > -1)
+        {
+            gear--;
+            shiftTimer = shiftTime;
+        }
+    }
+
+    public void SetNeutral()
+    {
+        if (shiftTimer > 0f) return;
+        gear = 0;
+        shiftTimer = shiftTime * 0.5f;
+    }
+
+    float Ratio()
+    {
+        if (gear > 0) return gearRatios[Mathf.Clamp(gear - 1, 0, gearRatios.Length - 1)];
+        if (gear < 0) return -12.5f;
+        return 0f;
+    }
+
+    void FixedUpdate()
+    {
+        float dt = Time.fixedDeltaTime;
+        Vector3 v = rb.linearVelocity;
+        speedKmh = v.magnitude * 3.6f;
+
+        if (shiftTimer > 0f) shiftTimer -= dt;
+
+        // ---- engine rpm ----
+        float wheelRpm = 0f;
+        if (driveWheels != null && driveWheels.Length > 0 && driveWheels[0] != null)
+            wheelRpm = Mathf.Abs(driveWheels[0].rpm);
+
+        float ratio = Ratio();
+        float geared = Mathf.Abs(wheelRpm) * Mathf.Abs(ratio) * finalDrive;
+        float target;
+        if (!engineOn)
+            target = 0f;
+        else if (shiftTimer > 0f)
+            target = idleRpm;
+        else if (Mathf.Abs(ratio) < 0.01f)
+            target = idleRpm + throttle * (maxRpm - idleRpm) * 0.85f;
+        else
+            target = Mathf.Max(idleRpm + throttle * (maxRpm - idleRpm) * 0.15f, geared);
+
+        engineRpm = Mathf.MoveTowards(engineRpm, target, dt * 2600f);
+        engineRpm = Mathf.Clamp(engineRpm, engineOn ? idleRpm * 0.75f : 0f, maxRpm * 1.06f);
+        rpmSmooth = Mathf.Lerp(rpmSmooth, engineRpm, 1f - Mathf.Exp(-8f * dt));
+
+        // ---- automatic gearbox ----
+        if (engineOn && automatic && shiftTimer <= 0f && gear > 0)
+        {
+            float up = maxRpm * 0.86f, down = maxRpm * 0.42f;
+            if (rpmSmooth > up && gear < gearCount) { gear++; shiftTimer = shiftTime; }
+            else if (rpmSmooth < down && gear > 1) { gear--; shiftTimer = shiftTime; }
+        }
+
+        // ---- torque ----
+        float t = Mathf.InverseLerp(idleRpm, maxRpm, rpmSmooth);
+        float curve = Mathf.Clamp01(1.1f - Mathf.Abs(t - 0.55f) * 1.5f);
+        float engineTorque = engineOn ? maxTorque * curve * throttle : 0f;
+        float total = engineTorque * ratio * finalDrive * 0.92f;
+        float perWheel = 0f;
+        if (driveWheels != null && driveWheels.Length > 0)
+            perWheel = Mathf.Clamp(total / driveWheels.Length, -9000f, 9000f);
+
+        // speed clamp
+        if (speedKmh > maxSpeedKmh && throttle > 0f) perWheel = 0f;
+
+        if (driveWheels != null)
+        {
+            for (int i = 0; i < driveWheels.Length; i++)
+            {
+                if (driveWheels[i] == null) continue;
+                driveWheels[i].motorTorque = perWheel;
+            }
+        }
+
+        // ---- brakes ----
+        float brakeT = brake * maxBrakeTorque;
+        if (engineOn && throttle < 0.02f && gear != 0 && speedKmh > 3f)
+            brakeT += engineBrakeTorque;
+
+        if (driveWheels != null)
+            for (int i = 0; i < driveWheels.Length; i++)
+                if (driveWheels[i] != null)
+                    driveWheels[i].brakeTorque = brakeT + (handbrake ? handbrakeTorque : 0f);
+
+        if (steerWheels != null)
+            for (int i = 0; i < steerWheels.Length; i++)
+                if (steerWheels[i] != null)
+                    steerWheels[i].brakeTorque = brakeT;
+
+        // ---- steering, less lock the faster you go ----
+        float lockDeg = Mathf.Lerp(34f, 9f, Mathf.Clamp01(speedKmh / 70f));
+        if (steerWheels != null)
+            for (int i = 0; i < steerWheels.Length; i++)
+                if (steerWheels[i] != null)
+                    steerWheels[i].steerAngle = steer * lockDeg;
+
+        // ---- keep it from tipping ----
+        Vector3 up = transform.up;
+        if (Vector3.Dot(up, Vector3.up) < 0.92f)
+        {
+            rb.AddTorque(Vector3.up * 0f);
+            Vector3 axis = Vector3.Cross(up, Vector3.up);
+            rb.AddTorque(axis * 22000f * Mathf.Clamp01(1f - Vector3.Dot(up, Vector3.up)));
+        }
+        rb.angularDrag = 2.5f;
+
+        // ---- fuel and slip ----
+        if (engineOn)
+        {
+            float burn = (0.25f + throttle * 3.2f) * dt / 3600f * 6f;
+            fuel = Mathf.Max(0f, fuel - burn);
+            if (fuel <= 0f) StopEngine();
+        }
+
+        if (driveWheels != null && driveWheels.Length > 0 && driveWheels[0] != null)
+        {
+            float expected = speedKmh / 3.6f / Mathf.Max(0.1f, driveWheels[0].radius) * 9.5493f;
+            float slip = Mathf.Abs(Mathf.Abs(driveWheels[0].rpm) - expected);
+            wheelSpin = Mathf.Clamp01(slip / 60f);
+        }
+
+        // ---- wheel visuals ----
+        if (wheelVisuals != null && driveWheels != null && driveWheels.Length > 0 && driveWheels[0] != null)
+        {
+            float deg = driveWheels[0].rpm * 6f * dt;
+            for (int i = 0; i < wheelVisuals.Length; i++)
+                if (wheelVisuals[i] != null)
+                    wheelVisuals[i].Rotate(Vector3.right, -deg, Space.Self);
+        }
+    }
+}

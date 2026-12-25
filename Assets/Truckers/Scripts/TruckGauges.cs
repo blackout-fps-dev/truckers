@@ -1,0 +1,209 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+// Instrument cluster built into the cab: speed, rpm, gear and fuel, reading live
+// from the truck. Built in code so the scene needs nothing but this component.
+public class TruckGauges : MonoBehaviour
+{
+    public TruckVehicle truck;
+    public TruckCameraRig cameraRig;
+    public float widthMeters = 0.86f;
+    public float heightMeters = 0.44f;
+    GameObject canvasRoot;
+
+    RectTransform speedNeedle, rpmNeedle;
+    Text gearText, speedText, fuelText;
+    RectTransform fuelFill;
+    Image fuelFillImage;
+
+    const float SpeedMax = 120f;
+    const float RpmMax = 2400f;
+
+    void Start()
+    {
+        Build();
+    }
+
+    static Font UIFont()
+    {
+        Font f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (f == null) f = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        return f;
+    }
+
+    static Texture2D DialTexture(int size)
+    {
+        Texture2D t = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        t.wrapMode = TextureWrapMode.Clamp;
+        Color clear = new Color(0, 0, 0, 0);
+        Color face = new Color(0.06f, 0.07f, 0.08f, 0.96f);
+        Color tick = new Color(0.92f, 0.93f, 0.95f, 1f);
+        Color red = new Color(0.85f, 0.16f, 0.12f, 1f);
+        float c = size * 0.5f, rOuter = size * 0.48f, rInner = size * 0.40f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x - c, dy = y - c;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                Color col = clear;
+                if (d < rOuter) col = face;
+                if (d < rOuter && d > rOuter - 3f) col = new Color(0.55f, 0.58f, 0.62f, 1f);
+                // ticks around the dial, from 135 degrees to 45 degrees
+                if (d < rOuter && d > rInner)
+                {
+                    float ang = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+                    float sweep = Mathf.Repeat(135f - ang, 360f); // 0 at bottom-left
+                    float step = 360f / 9f;
+                    float m = Mathf.Repeat(sweep + step * 0.5f, step) - step * 0.5f;
+                    if (sweep < 270f && Mathf.Abs(m) < 1.6f) col = (sweep > 225f) ? red : tick;
+                }
+                t.SetPixel(x, y, col);
+            }
+        }
+        t.Apply();
+        return t;
+    }
+
+    static Sprite DialSprite(int size)
+    {
+        Texture2D t = DialTexture(size);
+        return Sprite.Create(t, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+    }
+
+    RectTransform MakeImage(Transform parent, string name, Sprite sprite, Vector2 pos, Vector2 size)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        Image img = go.AddComponent<Image>();
+        img.sprite = sprite;
+        img.raycastTarget = false;
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        return rt;
+    }
+
+    RectTransform MakeNeedle(Transform parent, Vector2 pos, float length, float thick, Color col)
+    {
+        GameObject go = new GameObject("needle");
+        go.transform.SetParent(parent, false);
+        Image img = go.AddComponent<Image>();
+        img.color = col;
+        img.raycastTarget = false;
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.06f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(thick, length);
+        return rt;
+    }
+
+    Text MakeText(Transform parent, string name, Vector2 pos, int size, TextAnchor anchor)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        Text t = go.AddComponent<Text>();
+        t.font = UIFont();
+        t.fontSize = size;
+        t.color = new Color(0.95f, 0.96f, 0.98f, 1f);
+        t.alignment = anchor;
+        t.raycastTarget = false;
+        RectTransform rt = t.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(200, 40);
+        return t;
+    }
+
+    void Build()
+    {
+        GameObject canvasGo = new GameObject("GaugeCanvas");
+        canvasRoot = canvasGo;
+        canvasGo.transform.SetParent(transform, false);
+        Canvas canvas = canvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 5;
+        CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1280, 720);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+        CanvasGroup cg = canvasGo.AddComponent<CanvasGroup>();
+        cg.blocksRaycasts = false;
+        cg.interactable = false;
+        RectTransform crt = canvasGo.GetComponent<RectTransform>();
+        crt.anchorMin = new Vector2(0.5f, 0f);
+        crt.anchorMax = new Vector2(0.5f, 0f);
+        crt.pivot = new Vector2(0.5f, 0f);
+        crt.anchoredPosition = new Vector2(0f, 150f);
+        crt.sizeDelta = new Vector2(512, 262);
+
+        RectTransform bg = MakeImage(canvasGo.transform, "panel", null, Vector2.zero, new Vector2(500, 250));
+        bg.GetComponent<Image>().color = new Color(0.02f, 0.02f, 0.03f, 0.92f);
+
+        Sprite dial = DialSprite(128);
+        MakeImage(canvasGo.transform, "speedDial", dial, new Vector2(-118, 8), new Vector2(220, 220));
+        MakeImage(canvasGo.transform, "rpmDial", dial, new Vector2(118, 8), new Vector2(220, 220));
+
+        speedNeedle = MakeNeedle(canvasGo.transform, new Vector2(-118, 8), 96, 4, new Color(1f, 0.85f, 0.2f, 1f));
+        rpmNeedle = MakeNeedle(canvasGo.transform, new Vector2(118, 8), 96, 4, new Color(1f, 0.35f, 0.25f, 1f));
+
+        speedText = MakeText(canvasGo.transform, "speed", new Vector2(-118, -58), 30, TextAnchor.MiddleCenter);
+        speedText.text = "0";
+        MakeText(canvasGo.transform, "speedUnit", new Vector2(-118, -88), 16, TextAnchor.MiddleCenter).text = "km/h";
+        fuelText = MakeText(canvasGo.transform, "rpmText", new Vector2(118, -58), 22, TextAnchor.MiddleCenter);
+        fuelText.text = "0 rpm";
+
+        gearText = MakeText(canvasGo.transform, "gear", new Vector2(0, 78), 54, TextAnchor.MiddleCenter);
+        gearText.text = "N";
+        gearText.color = new Color(0.35f, 1f, 0.55f, 1f);
+
+        RectTransform bar = MakeImage(canvasGo.transform, "fuelBar", null, new Vector2(0, -104), new Vector2(300, 12));
+        bar.GetComponent<Image>().color = new Color(0.14f, 0.15f, 0.17f, 1f);
+        fuelFill = MakeImage(bar, "fuelFill", null, Vector2.zero, new Vector2(300, 12));
+        fuelFillImage = fuelFill.GetComponent<Image>();
+        fuelFillImage.color = new Color(0.95f, 0.75f, 0.2f, 1f);
+        fuelFill.anchorMin = new Vector2(0f, 0.5f);
+        fuelFill.anchorMax = new Vector2(0f, 0.5f);
+        fuelFill.pivot = new Vector2(0f, 0.5f);
+        fuelFill.anchoredPosition = new Vector2(-150, 0);
+    }
+
+    static float NeedleAngle(float value, float max, bool rpm)
+    {
+        float t = Mathf.Clamp01(value / max);
+        return Mathf.Lerp(135f, -135f, t);
+    }
+
+    void Update()
+    {
+        if (canvasRoot != null && cameraRig != null && canvasRoot.activeSelf != cameraRig.IsCockpit)
+            canvasRoot.SetActive(cameraRig.IsCockpit);
+        if (truck == null || speedNeedle == null) return;
+        speedNeedle.localRotation = Quaternion.Euler(0, 0, NeedleAngle(truck.speedKmh, SpeedMax, false));
+        rpmNeedle.localRotation = Quaternion.Euler(0, 0, NeedleAngle(truck.engineRpm, RpmMax, true));
+
+        if (speedText != null) speedText.text = Mathf.RoundToInt(truck.speedKmh).ToString();
+        if (fuelText != null) fuelText.text = Mathf.RoundToInt(truck.engineRpm) + " rpm";
+
+        if (gearText != null)
+        {
+            if (!truck.engineOn) gearText.text = "OFF";
+            else if (truck.gear == 0) gearText.text = "N";
+            else if (truck.gear < 0) gearText.text = "R";
+            else gearText.text = truck.gear.ToString();
+            gearText.color = truck.gear > 0 ? new Color(0.35f, 1f, 0.55f, 1f) : new Color(1f, 0.8f, 0.3f, 1f);
+        }
+
+        if (fuelFill != null && fuelFillImage != null)
+        {
+            float f = Mathf.Clamp01(truck.fuel / Mathf.Max(1f, truck.fuelCapacity));
+            fuelFill.sizeDelta = new Vector2(300f * f, 12f);
+            fuelFillImage.color = f < 0.15f ? new Color(0.95f, 0.25f, 0.2f, 1f) : new Color(0.95f, 0.75f, 0.2f, 1f);
+        }
+    }
+}
