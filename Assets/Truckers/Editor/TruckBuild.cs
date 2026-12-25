@@ -508,12 +508,11 @@ public static class TruckBuild
         joint.angularXMotion = ConfigurableJointMotion.Free;
         joint.angularYMotion = ConfigurableJointMotion.Free;
         joint.angularZMotion = ConfigurableJointMotion.Limited;
-        SoftJointLimit roll = joint.lowAngularZLimit;
-        roll.limit = -22f;
-        joint.lowAngularZLimit = roll;
-        SoftJointLimit roll2 = joint.highAngularZLimit;
-        roll2.limit = 22f;
-        joint.highAngularZLimit = roll2;
+        // Z is the roll axis here: ConfigurableJoint only has asymmetric limits on X,
+        // the Y and Z axes take one symmetric limit each
+        SoftJointLimit roll = joint.angularZLimit;
+        roll.limit = 22f;
+        joint.angularZLimit = roll;
         joint.projectionMode = JointProjectionMode.None;
 
         // ---- cameras ----
