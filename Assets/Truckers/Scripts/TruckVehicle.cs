@@ -12,6 +12,7 @@ public class TruckVehicle : MonoBehaviour
     // colliders never made contact and the whole rig fell through the road
     public bool arcade = false;
     public Transform[] wheelVisuals;      // optional, spun to match
+    public Rigidbody trailerBody;         // locked to the tractor by the coupling joint
 
     [Header("Engine")]
     public float idleRpm = 550f;
@@ -221,7 +222,15 @@ public class TruckVehicle : MonoBehaviour
                 // a body that has gone to sleep ignores a velocity assignment: wake it first
                 if (rb.IsSleeping()) rb.WakeUp();
                 float next = fwd + accel * dt;
-                rb.linearVelocity += transform.forward * (next - fwd);
+                Vector3 push = transform.forward * (next - fwd);
+                rb.linearVelocity += push;
+                // the coupling joint locks x, y and z, so the trailer has to be moved with the
+                // tractor; pushing one body only lets the joint cancel the drive
+                if (trailerBody != null && !trailerBody.isKinematic)
+                {
+                    if (trailerBody.IsSleeping()) trailerBody.WakeUp();
+                    trailerBody.linearVelocity += push;
+                }
             }
 
             // grip: take the sideways slide out, so it tracks instead of drifting

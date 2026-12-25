@@ -484,7 +484,11 @@ public static class TruckBuild
         ReplaceMaterials(model, true);
 
         GameObject truckRoot = new GameObject("Truck");
-        truckRoot.transform.position = new Vector3(0f, 0.05f, 0f);
+        // sit the body on the road surface itself. The collider boxes' bottoms are at the root's
+        // y, so 0.05 left the truck hanging 3 cm in the air with nothing to push against, while
+        // the trailer's box sat 2 cm inside the road: the pair was jammed, not parked.
+        float roadY = RoadCenter(0f).y + 0.02f;
+        truckRoot.transform.position = new Vector3(0f, roadY, 0f);
         pivot.transform.SetParent(truckRoot.transform, true);
 
         Rigidbody truckRb = truckRoot.AddComponent<Rigidbody>();
@@ -604,6 +608,9 @@ public static class TruckBuild
         trRb.angularDrag = 2.5f;
         trRb.interpolation = RigidbodyInterpolation.Interpolate;
         trRb.sleepThreshold = 0f;
+        // the truck drives both bodies: the joint locks them in x, y and z, so a velocity put on
+        // the tractor alone is cancelled by the joint against the trailer's contact
+        vehicle.trailerBody = trRb;
 
         // the import carries three copies of every wheel (plain, LOD and "moving"); drop the
         // duplicates so they do not z-fight, then sit the deck on the truck's fifth wheel
@@ -638,7 +645,7 @@ public static class TruckBuild
         GameObject trailerBox = new GameObject("TrailerBody");
         trailerBox.transform.SetParent(trailerRoot.transform, false);
         BoxCollider tbc = trailerBox.AddComponent<BoxCollider>();
-        tbc.center = new Vector3(0f, 0.6f, -5.00f);
+        tbc.center = new Vector3(0f, roadY + 0.6f, -5.00f);
         tbc.size = new Vector3(2.44f, 1.2f, 4.4f);
         Debug.Log("TRUCKERS: trailer body collider " + tbc.center + " " + tbc.size);
 
