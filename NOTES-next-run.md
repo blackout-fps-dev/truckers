@@ -224,3 +224,14 @@ Build 51 put numbers on the dials and a bezel round them, and three things were 
 
 Judge a printed dial by reading it in the still: numerals upright, zero at the lower left. A
 symmetric tick pattern will happily look correct while the numbers are upside down.
+
+## build 53: rounder, lower, thinner needles, and a glass that is a streak not a fog
+
+Build 52 read correctly (numbers upright, zero at the lower left, red band at the top end) but
+still looked like a boxed-in panel. A superellipse with exponent 3.6 is a rounded rectangle;
+2.4 is a binnacle. Width 0.345, height 0.20, dropped to 0.21 below the eye and pushed back to
+0.565 m, so its top edge sits under the dash's brow instead of above it. Needles thinned from
+0.075 to 0.055 of the dial radius. Bezel brighter. The glass lost its broad glow (which read as
+fog across the top half) and kept one narrow angled streak plus a 0.02 tint. Speedo moved to
+the driver's left and the tacho to the right, which is where the real cab has them: the
+cluster's local +X is the driver's left, so the speedo is the +X dial.

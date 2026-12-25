@@ -11,10 +11,10 @@ public class TruckCluster3D : MonoBehaviour
     public TruckVehicle truck;
     public Transform eye;
 
-    public float reach = 0.56f;      // metres in front of the driver's eye
-    public float drop = 0.195f;      // metres below the eye: seen through the top of the wheel
-    public float width = 0.37f;      // real cluster width
-    public float height = 0.21f;
+    public float reach = 0.565f;      // metres in front of the driver's eye
+    public float drop = 0.21f;      // metres below the eye: seen through the top of the wheel
+    public float width = 0.345f;      // real cluster width
+    public float height = 0.20f;
 
     public Texture2D speedFace;      // printed dial faces, made by the build script
     public Texture2D rpmFace;
@@ -46,7 +46,7 @@ public class TruckCluster3D : MonoBehaviour
         root = go.transform;
 
         panelMat = Mat("ClusterPanel", new Color(0.035f, 0.036f, 0.04f));
-        bezelMat = Mat("ClusterBezel", new Color(0.30f, 0.31f, 0.33f));
+        bezelMat = Mat("ClusterBezel", new Color(0.42f, 0.43f, 0.45f));
         needleMat = Mat("ClusterSpeedNeedle", new Color(1f, 0.80f, 0.15f));
         rpmNeedleMat = Mat("ClusterRpmNeedle", new Color(1f, 0.22f, 0.14f));
         faceSpeedMat = TexMat("ClusterSpeedFace", speedFace);
@@ -60,11 +60,12 @@ public class TruckCluster3D : MonoBehaviour
 
         // ---- the dials ----
         float r = height * 0.40f;
-        speedNeedle = Dial("speed", new Vector2(-width * 0.235f, -height * 0.03f), r, faceSpeedMat, needleMat);
-        rpmNeedle = Dial("rpm", new Vector2(width * 0.235f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
+        // the cluster's +X is the driver's left, so the speedo goes at +X
+        speedNeedle = Dial("speed", new Vector2(width * 0.235f, -height * 0.03f), r, faceSpeedMat, needleMat);
+        rpmNeedle = Dial("rpm", new Vector2(-width * 0.235f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
 
         // ---- the glass ----
-        if (glassMat != null) Plate("glass", new Vector2(width * 0.47f, height * 0.46f), glassMat, GlassZ);
+        if (glassMat != null) Plate("glass", new Vector2(width * 0.455f, height * 0.45f), glassMat, GlassZ);
 
         Debug.Log("TRUCKERS: cluster3d at " + pos + " size " + width + "x" + height
             + " faces " + (speedFace != null ? "speed" : "none") + "/" + (rpmFace != null ? "rpm" : "none")
@@ -74,7 +75,7 @@ public class TruckCluster3D : MonoBehaviour
     Transform Dial(string name, Vector2 centre, float radius, Material faceMat, Material needleMat)
     {
         Disc(root, name + "Face", centre, radius, faceMat, FaceZ);
-        Ring(root, name + "Bezel", centre, radius * 1.02f, radius * 1.14f, bezelMat, BezelZ);
+        Ring(root, name + "Bezel", centre, radius * 1.02f, radius * 1.12f, bezelMat, BezelZ);
         Disc(root, name + "Hub", centre, radius * 0.10f, Mat("ClusterHub", new Color(0.12f, 0.12f, 0.13f)), TickZ);
 
         GameObject pivot = new GameObject(name + "Pivot");
@@ -84,7 +85,7 @@ public class TruckCluster3D : MonoBehaviour
         // the needles where a parked truck puts them
         pivot.transform.localRotation = Quaternion.Euler(0f, 0f, -135f);
         GameObject n = Quad(pivot.transform, name + "Needle", Vector2.zero,
-            new Vector2(radius * 0.075f, radius * 0.80f), needleMat, 0f, 0f);
+            new Vector2(radius * 0.055f, radius * 0.78f), needleMat, 0f, 0f);
         n.transform.localPosition = new Vector3(0f, radius * 0.30f, 0f);
         return pivot.transform;
     }
@@ -94,7 +95,7 @@ public class TruckCluster3D : MonoBehaviour
     // a rounded (superellipse) plate with a side wall, so it reads as a solid shell with depth
     void Shell(string name, Vector2 half, float z, float depth, Material mat)
     {
-        Vector2[] o = Superellipse(half.x, half.y, 56, 3.6f);
+        Vector2[] o = Superellipse(half.x, half.y, 56, 2.4f);
         int n = o.Length;
         Vector3[] v = new Vector3[n + 1];
         Vector2[] uv = new Vector2[n + 1];
@@ -145,7 +146,7 @@ public class TruckCluster3D : MonoBehaviour
     // a flat rounded plate with planar uv, used for the glass
     void Plate(string name, Vector2 half, Material mat, float z)
     {
-        Vector2[] o = Superellipse(half.x, half.y, 56, 3.6f);
+        Vector2[] o = Superellipse(half.x, half.y, 56, 2.4f);
         int n = o.Length;
         Vector3[] v = new Vector3[n + 1];
         Vector2[] uv = new Vector2[n + 1];
@@ -176,8 +177,8 @@ public class TruckCluster3D : MonoBehaviour
     // hides the flat edge of the panel and shades it the way a real hood does
     void Housing()
     {
-        Vector2[] inner = Superellipse(width * 0.5f, height * 0.5f, 56, 3.6f);
-        Vector2[] outer = Superellipse(width * 0.56f, height * 0.60f, 56, 3.6f);
+        Vector2[] inner = Superellipse(width * 0.5f, height * 0.5f, 56, 2.4f);
+        Vector2[] outer = Superellipse(width * 0.55f, height * 0.60f, 56, 2.4f);
         int n = inner.Length;
         Vector3[] v = new Vector3[n * 2];
         int[] tris = new int[n * 6];
