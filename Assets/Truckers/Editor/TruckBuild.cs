@@ -868,6 +868,14 @@ public static class TruckBuild
         dashLight.shadows = LightShadows.None;
         Debug.Log("TRUCKERS: dash cluster light at " + dlPos + " aimed at " + dlTarget);
 
+        // the cluster as real geometry, a few centimetres in front of the painted dials
+        GameObject clusterGo = new GameObject("Cluster3D");
+        clusterGo.transform.SetParent(truckRoot.transform, false);
+        TruckCluster3D cluster = clusterGo.AddComponent<TruckCluster3D>();
+        cluster.truck = vehicle;
+        cluster.eye = anchor.transform;
+        cluster.Build();
+
         // ---- gauges, hud, audio ----
         GameObject gaugesGo = new GameObject("Gauges", typeof(RectTransform));
         gaugesGo.transform.SetParent(rig.transform, false);
