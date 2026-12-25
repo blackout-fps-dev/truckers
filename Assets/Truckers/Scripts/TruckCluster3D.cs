@@ -3,6 +3,10 @@ using UnityEngine;
 // The instrument cluster as real geometry: a panel, two dial faces, tick marks and two needles.
 // No Canvas anywhere, so it depth-tests against the cab, the wheel rim occludes it where the rim
 // really is, and it cannot fail the way a world-space canvas did.
+//
+// Every layer is offset a little further toward the driver. Builds 47 and 48 showed two black
+// dial faces and nothing else because the faces sat 1 mm *in front of* the ticks and the needles
+// sat behind them: the discs simply covered their own markings.
 public class TruckCluster3D : MonoBehaviour
 {
     public TruckVehicle truck;
@@ -12,6 +16,11 @@ public class TruckCluster3D : MonoBehaviour
     public float drop = 0.17f;       // metres below the eye: seen through the top of the wheel
     public float width = 0.34f;      // real cluster width
     public float height = 0.19f;
+
+    // layers, in metres toward the driver from the panel face
+    const float FaceZ = 0.002f;
+    const float TickZ = 0.004f;
+    const float NeedleZ = 0.006f;
 
     Transform root, speedNeedle, rpmNeedle;
     Material panelMat, faceMat, tickMat, speedMat, rpmMat;
@@ -31,34 +40,35 @@ public class TruckCluster3D : MonoBehaviour
         go.transform.SetPositionAndRotation(pos, rot);
         root = go.transform;
 
-        panelMat = Mat("ClusterPanel", new Color(0.10f, 0.10f, 0.11f));
-        faceMat = Mat("ClusterFace", new Color(0.055f, 0.06f, 0.07f));
-        tickMat = Mat("ClusterTick", new Color(0.95f, 0.96f, 1f));
-        speedMat = Mat("ClusterSpeedNeedle", new Color(1f, 0.82f, 0.2f));
-        rpmMat = Mat("ClusterRpmNeedle", new Color(1f, 0.3f, 0.22f));
+        // a black bezel, dark faces, white markings: a real backlit cluster is dark with light
+        // markings, and the markings are what has to read at a glance
+        panelMat = Mat("ClusterPanel", new Color(0.02f, 0.02f, 0.025f));
+        faceMat = Mat("ClusterFace", new Color(0.05f, 0.055f, 0.06f));
+        tickMat = Mat("ClusterTick", new Color(1f, 1f, 1f));
+        speedMat = Mat("ClusterSpeedNeedle", new Color(1f, 0.85f, 0.25f));
+        rpmMat = Mat("ClusterRpmNeedle", new Color(1f, 0.32f, 0.2f));
 
-        Quad(root, "panel", Vector2.zero, new Vector2(width, height), panelMat, 0f);
-        speedNeedle = Dial(new Vector2(-width * 0.24f, -height * 0.02f), height * 0.44f, speedMat);
-        rpmNeedle = Dial(new Vector2(width * 0.24f, -height * 0.02f), height * 0.44f, rpmMat);
+        Quad(root, "panel", Vector2.zero, new Vector2(width, height), panelMat, 0f, 0f);
+        speedNeedle = Dial(new Vector2(-width * 0.245f, -height * 0.02f), height * 0.42f, speedMat);
+        rpmNeedle = Dial(new Vector2(width * 0.245f, -height * 0.02f), height * 0.42f, rpmMat);
         Debug.Log("TRUCKERS: cluster3d at " + pos + " size " + width + "x" + height);
     }
 
     Transform Dial(Vector2 centre, float radius, Material needleMat)
     {
-        Disc(root, "face", centre, radius, faceMat);
+        Disc(root, "face", centre, radius, faceMat, FaceZ);
         for (int i = 0; i < 12; i++)
         {
-            float a = Mathf.Lerp(135f, -135f, i / 11f) * Mathf.Deg2Rad;
-            Vector2 p = centre + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * radius * 0.82f;
-            Quad(root, "tick", p, new Vector2(radius * 0.09f, radius * 0.24f), tickMat, -a * Mathf.Rad2Deg);
+            float a = Mathf.Lerp(135f, -135f, i / 11f);
+            float ar = a * Mathf.Deg2Rad;
+            Vector2 p = centre + new Vector2(Mathf.Sin(ar), Mathf.Cos(ar)) * radius * 0.80f;
+            Quad(root, "tick", p, new Vector2(radius * 0.11f, radius * 0.28f), tickMat, -a, TickZ);
         }
-        GameObject n = Quad(root, "needle", centre, new Vector2(radius * 0.07f, radius * 0.78f), needleMat, 0f);
-        n.transform.localPosition = new Vector3(centre.x, centre.y + radius * 0.32f, -0.002f);
         GameObject pivot = new GameObject("needlePivot");
         pivot.transform.SetParent(root, false);
-        pivot.transform.localPosition = new Vector3(centre.x, centre.y, -0.002f);
-        n.transform.SetParent(pivot.transform, false);
-        n.transform.localPosition = new Vector3(0f, radius * 0.32f, 0f);
+        pivot.transform.localPosition = new Vector3(centre.x, centre.y, NeedleZ);
+        GameObject n = Quad(pivot.transform, "needle", Vector2.zero, new Vector2(radius * 0.09f, radius * 0.82f), needleMat, 0f, 0f);
+        n.transform.localPosition = new Vector3(0f, radius * 0.30f, 0f);
         return pivot.transform;
     }
 
@@ -75,11 +85,11 @@ public class TruckCluster3D : MonoBehaviour
         return m;
     }
 
-    GameObject Quad(Transform parent, string name, Vector2 centre, Vector2 size, Material mat, float angleDeg)
+    GameObject Quad(Transform parent, string name, Vector2 centre, Vector2 size, Material mat, float angleDeg, float z)
     {
         GameObject q = new GameObject(name);
         q.transform.SetParent(parent, false);
-        q.transform.localPosition = new Vector3(centre.x, centre.y, 0f);
+        q.transform.localPosition = new Vector3(centre.x, centre.y, z);
         q.transform.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
         q.AddComponent<MeshFilter>().sharedMesh = QuadMesh(size.x, size.y);
         MeshRenderer mr = q.AddComponent<MeshRenderer>();
@@ -89,40 +99,36 @@ public class TruckCluster3D : MonoBehaviour
         return q;
     }
 
-    void Disc(Transform parent, string name, Vector2 centre, float radius, Material mat)
+    void Disc(Transform parent, string name, Vector2 centre, float radius, Material mat, float z)
     {
         const int seg = 32;
         Vector3[] v = new Vector3[seg + 1];
-        int[] t = new int[seg * 3];
-        // two-sided: the disc is visible from either side
         v[0] = Vector3.zero;
         for (int i = 0; i < seg; i++)
         {
             float a = (i / (float)seg) * Mathf.PI * 2f;
             v[i + 1] = new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, 0f);
         }
-        int[] tt = new int[seg * 6];
+        int[] tris = new int[seg * 6];
         for (int i = 0; i < seg; i++)
         {
             int a = i + 1, b = (i + 1) % seg + 1;
-            t[i * 3] = 0; t[i * 3 + 1] = a; t[i * 3 + 2] = b;
-            tt[i * 6] = 0; tt[i * 6 + 1] = b; tt[i * 6 + 2] = a;
+            // two-sided: the disc is visible from either side
+            tris[i * 6] = 0; tris[i * 6 + 1] = a; tris[i * 6 + 2] = b;
+            tris[i * 6 + 3] = 0; tris[i * 6 + 4] = b; tris[i * 6 + 5] = a;
         }
-        int[] both = new int[t.Length + tt.Length];
-        System.Array.Copy(t, both, t.Length);
-        System.Array.Copy(tt, 0, both, t.Length, tt.Length);
-        t = both;
         Mesh m = new Mesh();
         m.vertices = v;
-        m.triangles = t;
+        m.triangles = tris;
         m.RecalculateNormals();
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
-        go.transform.localPosition = new Vector3(centre.x, centre.y, 0.001f);
+        go.transform.localPosition = new Vector3(centre.x, centre.y, z);
         go.AddComponent<MeshFilter>().sharedMesh = m;
         MeshRenderer mr = go.AddComponent<MeshRenderer>();
         mr.sharedMaterial = mat;
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        mr.receiveShadows = false;
     }
 
     static Material Mat(string name, Color c)
@@ -142,7 +148,11 @@ public class TruckCluster3D : MonoBehaviour
     void Update()
     {
         if (truck == null || speedNeedle == null) return;
-        speedNeedle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(135f, -135f, Mathf.Clamp01(truck.speedKmh / 120f)));
-        rpmNeedle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(135f, -135f, Mathf.Clamp01(truck.engineRpm / 2400f)));
+        // the ticks run from 135 degrees on the left of the dial round to 135 on the right; a
+        // quad rotated by +a points at (-sin a, cos a), so the needle angle is the negative
+        float speedA = Mathf.Lerp(-135f, 135f, Mathf.Clamp01(truck.speedKmh / 120f));
+        float rpmA = Mathf.Lerp(-135f, 135f, Mathf.Clamp01(truck.engineRpm / 2400f));
+        speedNeedle.localRotation = Quaternion.Euler(0f, 0f, -speedA);
+        rpmNeedle.localRotation = Quaternion.Euler(0f, 0f, -rpmA);
     }
 }

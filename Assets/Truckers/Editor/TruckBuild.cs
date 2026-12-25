@@ -378,8 +378,36 @@ public static class TruckBuild
         Physics.defaultSolverIterations = 12;
         Physics.defaultSolverVelocityIterations = 4;
 
-        RenderSettings.fogDensity = 0.00095f;
-        RenderSettings.fogColor = new Color(0.83f, 0.77f, 0.66f);
+        // the fog colour and the dome's horizon colour are the same value on purpose: that is
+        // what removes the hard line where the ground stopped and the sky started
+        Color haze = new Color(0.87f, 0.85f, 0.78f);
+        RenderSettings.fogDensity = 0.0024f;
+        RenderSettings.fogColor = haze;
+
+        // ---- sky dome ----
+        // the procedural skybox stays as the ambient source, but it is never fogged, so it can
+        // never agree with the haze. The dome is drawn over it and does agree.
+        Directory.CreateDirectory("Assets/Truckers/Resources");
+        Material skyMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Truckers/Resources/SkyDome.mat");
+        if (skyMat == null)
+        {
+            Shader skySh = Shader.Find("Truckers/SkyGradient");
+            if (skySh != null)
+            {
+                skyMat = new Material(skySh);
+                skyMat.name = "SkyDome";
+                AssetDatabase.CreateAsset(skyMat, "Assets/Truckers/Resources/SkyDome.mat");
+                AssetDatabase.SaveAssets();
+            }
+        }
+        GameObject domeGo = new GameObject("SkyDome");
+        SkyDome dome = domeGo.AddComponent<SkyDome>();
+        dome.horizon = haze;
+        dome.zenith = new Color(0.34f, 0.54f, 0.82f);
+        dome.radius = 420f;
+        dome.hazeDegrees = 26f;
+        dome.skyMaterial = skyMat;
+        dome.Build();
 
         GameObject lightGo = new GameObject("Sun");
         Light sun = lightGo.AddComponent<Light>();
@@ -1096,6 +1124,11 @@ public static class TruckBuild
 
     static void RenderCamera(Camera cam, string path, int w, int h)
     {
+        // the dome is built at runtime on the device, so a still has to build it and move it
+        // onto the camera it is rendering from, exactly as LateUpdate would
+        SkyDome dome = Object.FindFirstObjectByType<SkyDome>();
+        if (dome != null) { dome.Build(); dome.SnapTo(cam); }
+
         RenderTexture rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
         RenderTexture prevTarget = cam.targetTexture;
         bool prevEnabled = cam.enabled;

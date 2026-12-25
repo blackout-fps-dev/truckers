@@ -140,3 +140,24 @@ If the panel comes out hidden inside the dash, move it forward, not back to an o
 
 TruckVehicle now takes wheel rpm from road speed when there are no wheel colliders, so the
 engine revs through its range instead of sitting at 798 rpm and half torque.
+
+## build 49: the markings were behind the faces, and the sky gets a horizon
+
+Two things came out of build 48's still.
+
+The cluster was two black dials because of a **layer order bug**, not a colour one: the face
+disc sat at z = +0.001 (toward the driver) while the ticks sat at z = 0 and the needles at
+z = -0.002, so the disc covered its own markings. Every layer now has its own offset toward
+the driver: panel 0, face 0.002, ticks 0.004, needle pivot 0.006. The faces also went back to
+a real cluster's scheme — near-black bezel and faces, white ticks, amber and red needles.
+The needles were also sweeping the mirrored arc (`rotation = +a` while a quad rotated by `+a`
+points at `(-sin a, cos a)`), so they pointed away from their ticks; the angle is now `-a`
+running from the left of the dial to the right.
+
+The horizon was a hard line because the ground is fogged and the **skybox is never fogged**,
+so the haze (tan) and the sky (pale yellow) could never meet. `SkyDome.cs` builds a gradient
+dome whose colour at the horizon is the fog colour itself, drawn in the Background queue with
+no depth write so it can never occlude the ground. Fog density went from 0.00095 to 0.0024,
+which puts the ground at 91% haze by 600 m: the road dissolves instead of converging to a
+point. `Assets/Truckers/Resources/SkyGradient.shader` is the dome's shader and the material
+asset is created beside it, so both ship in the build.
