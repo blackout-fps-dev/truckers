@@ -130,3 +130,13 @@ Real tyres roll. Rolling resistance is 0.01 to 0.02 of the load, not a fifth of 
 and trailer boxes now carry a "TruckRolling" physics material at 0.02 with Minimum combine,
 the road keeps 0.35, and braking, drag and cornering grip stay in code. Never raise the drive
 rate to beat friction: fix the resistance model instead. That is the parent's standing rule.
+
+## build 30: the cluster becomes cab geometry, and the engine revs off road speed
+
+TruckGauges now builds a WorldSpace canvas scaled to 0.41 m by 0.21 m and places it at the
+binnacle: 0.78 m in front of the driver's eye and 0.21 m below it, facing the driver. The
+wheel rim is opaque geometry in front of it, so the rim occludes it where the rim really is.
+If the panel comes out hidden inside the dash, move it forward, not back to an overlay.
+
+TruckVehicle now takes wheel rpm from road speed when there are no wheel colliders, so the
+engine revs through its range instead of sitting at 798 rpm and half torque.

@@ -131,6 +131,10 @@ public class TruckVehicle : MonoBehaviour
         float wheelRpm = 0f;
         if (driveWheels != null && driveWheels.Length > 0 && driveWheels[0] != null)
             wheelRpm = Mathf.Abs(driveWheels[0].rpm);
+        else
+            // the collider body has no wheel colliders to read, so the engine revs off the road
+            // speed: without this the rpm sat at 798 forever and the torque curve stayed at half
+            wheelRpm = Mathf.Abs(speedKmh) / 3.6f / 0.5f * 9.5493f;
 
         float ratio = Ratio();
         float geared = Mathf.Abs(wheelRpm) * Mathf.Abs(ratio) * finalDrive;

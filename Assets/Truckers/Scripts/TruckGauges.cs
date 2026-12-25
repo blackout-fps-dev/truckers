@@ -149,36 +149,38 @@ public class TruckGauges : MonoBehaviour
         canvasRoot = canvasGo;
         canvasGo.transform.SetParent(transform, false);
         Canvas canvas = canvasGo.AddComponent<Canvas>();
-        // Overlay, not a camera-plane canvas: a plane canvas depth-tests against the dashboard
-        // and disappears behind it. The rig shows and hides this with the camera mode.
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        // The cluster is part of the cab, not a picture laid over the frame. An overlay canvas
+        // is composited after everything, so it can never be occluded by the wheel rim and
+        // reads as a floating panel. In world space it is geometry in the cab: the rim passes
+        // in front of it where the rim really is.
+        canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = cockpitCamera;
-        canvas.sortingOrder = 5;
-        CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1280, 720);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = 0.5f;
         CanvasGroup cg = canvasGo.AddComponent<CanvasGroup>();
         cg.blocksRaycasts = false;
         cg.interactable = false;
         RectTransform crt = canvasGo.GetComponent<RectTransform>();
-        crt.anchorMin = Vector2.zero;
-        crt.anchorMax = Vector2.one;
+        crt.anchorMin = new Vector2(0.5f, 0.5f);
+        crt.anchorMax = new Vector2(0.5f, 0.5f);
         crt.pivot = new Vector2(0.5f, 0.5f);
+        crt.sizeDelta = new Vector2(512f, 262f);
         crt.anchoredPosition = Vector2.zero;
+        // 512 x 262 canvas units at 0.0008 m per unit is 0.41 m by 0.21 m: a real cluster
+        canvasGo.transform.localScale = Vector3.one * 0.0008f;
 
-        // the CanvasScaler owns the canvas rect, so the cluster lives on a child that I can
-        // place and size myself: low, in front of the wheel, the way a cluster sits
+        // sit it at the binnacle, in front of and below the driver's eye, facing the driver
+        Transform eye = cockpitCamera != null ? cockpitCamera.transform : transform;
+        Vector3 clusterPos = eye.position + eye.forward * 0.78f - eye.up * 0.21f;
+        canvasGo.transform.SetPositionAndRotation(clusterPos, Quaternion.LookRotation(eye.forward, eye.up));
+
         GameObject clusterGo = new GameObject("ClusterRoot", typeof(RectTransform));
         RectTransform clusterT = clusterGo.GetComponent<RectTransform>();
         clusterT.SetParent(canvasGo.transform, false);
-        clusterT.anchorMin = new Vector2(0.5f, 0f);
-        clusterT.anchorMax = new Vector2(0.5f, 0f);
-        clusterT.pivot = new Vector2(0.5f, 0f);
-        clusterT.anchoredPosition = new Vector2(0f, 105f);
-        clusterT.sizeDelta = new Vector2(512, 262);
-        clusterT.localScale = Vector3.one * 0.72f;
+        clusterT.anchorMin = new Vector2(0.5f, 0.5f);
+        clusterT.anchorMax = new Vector2(0.5f, 0.5f);
+        clusterT.pivot = new Vector2(0.5f, 0.5f);
+        clusterT.anchoredPosition = Vector2.zero;
+        clusterT.sizeDelta = new Vector2(512f, 262f);
+        clusterT.localScale = Vector3.one;
 
         RectTransform bg = MakeImage(clusterT, "panel", null, Vector2.zero, new Vector2(500, 250));
         bg.GetComponent<Image>().color = new Color(0.02f, 0.02f, 0.03f, 0.92f);
