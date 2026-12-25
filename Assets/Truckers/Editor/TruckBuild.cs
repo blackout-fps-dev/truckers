@@ -280,11 +280,12 @@ public static class TruckBuild
                 Debug.Log("TRUCKERS: material " + src.name + " shader " + src.shader.name + " tex " + (tex != null ? tex.name : "none") + " col " + col);
 
                 bool isGlass = fixGlass && (src.name.ToLower().Contains("glass"));
-                Material m = new Material(isGlass && glass != null ? glass : std);
+                Shader glassSafe = Shader.Find("Legacy Shaders/Transparent/Diffuse");
+                Material m = new Material(isGlass && glassSafe != null ? glassSafe : (isGlass && glass != null ? glass : std));
                 m.name = src.name + (isGlass ? "_glass" : "_lit");
                 if (isGlass)
                 {
-                    m.SetColor("_Color", new Color(0.62f, 0.70f, 0.74f, 0.22f));
+                    m.SetColor("_Color", new Color(0.58f, 0.66f, 0.70f, 0.30f));
                     m.renderQueue = 3000;
                 }
                 else
@@ -589,7 +590,16 @@ public static class TruckBuild
         foreach (MeshRenderer r in trailer.GetComponentsInChildren<MeshRenderer>(true))
         {
             string n = r.gameObject.name.ToLower();
-            if (n.Contains("_lod_") || n.Contains("_moving_")) { r.gameObject.SetActive(false); hidden++; }
+            if (n.Contains("_lod_") || n.Contains("_moving_") || n.Contains("wheel")) { r.gameObject.SetActive(false); hidden++; }
+        }
+        // the model's box is narrow for its length; widen it to a real container's 2.44 m
+        Bounds tW0 = RendererBounds(trailer);
+        if (tW0.size.x > 0.01f)
+        {
+            float wx = 2.44f / tW0.size.x;
+            trailer.transform.localScale = new Vector3(trailer.transform.localScale.x * wx,
+                trailer.transform.localScale.y, trailer.transform.localScale.z);
+            Debug.Log("TRUCKERS: T1 widened by " + wx);
         }
         Bounds tBc = RendererBounds(trailer);
         float deckY = truckRoot.transform.position.y + 1.12f;
@@ -788,6 +798,21 @@ public static class TruckBuild
         float L = Mathf.Max(rigB.size.z, 8f);
         Vector3 rc = rigB.center;
         Debug.Log("TRUCKERS: stills rig center " + rc + " len " + L);
+        if (truck != null)
+        {
+            Debug.Log("TRUCKERS: stills truck rot " + truck.transform.rotation.eulerAngles + " pos " + truck.transform.position);
+            foreach (Transform ch in truck.GetComponentsInChildren<Transform>(true))
+            {
+                if (ch == truck.transform) continue;
+                if (ch.localEulerAngles.sqrMagnitude > 1f)
+                    Debug.Log("TRUCKERS: stills child " + ch.name + " localEuler " + ch.localEulerAngles + " localScale " + ch.localScale);
+            }
+            Bounds gw = GroupBounds(truck, "glass");
+            Bounds tw = GroupBounds(truck, "3___default");
+            Debug.Log("TRUCKERS: stills windscreen y " + gw.center.y + " z " + gw.center.z + " | tyres y " + tw.center.y);
+            if (gw.center.y < tw.center.y)
+                Debug.LogError("TRUCKERS: the truck is upside down in the saved scene (windscreen below the tyres)");
+        }
 
         // 1. the chase camera exactly as the player gets it
         chase.transform.position = rc + new Vector3(0f, L * 0.42f, -L * 1.05f);
@@ -829,6 +854,26 @@ public static class TruckBuild
         chase.transform.position = rc + new Vector3(0f, L * 1.45f, 0f);
         chase.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
         RenderCamera(chase, outDir + "/still-top.png", 900, 900);
+
+        // 7. the four quarter turns of the truck, side by side, so the right one can be
+        // picked from a picture instead of argued about from numbers
+        GameObject pivot = GameObject.Find("K1_Pivot");
+        if (pivot != null)
+        {
+            Quaternion was = pivot.transform.rotation;
+            Quaternion[] poses = { Quaternion.identity, Quaternion.Euler(0f, 180f, 0f), Quaternion.Euler(0f, 0f, 180f), Quaternion.Euler(180f, 0f, 0f) };
+            for (int i = 0; i < poses.Length; i++)
+            {
+                pivot.transform.rotation = poses[i];
+                Bounds pb = RendererBounds(truck);
+                Vector3 pc = pb.center;
+                float pl = Mathf.Max(pb.size.z, 6f);
+                chase.transform.position = pc + new Vector3(-pl * 0.85f, pl * 0.35f, pl * 0.95f);
+                chase.transform.rotation = Quaternion.LookRotation(pc - chase.transform.position, Vector3.up);
+                RenderCamera(chase, outDir + "/pose-" + i + ".png", 640, 360);
+            }
+            pivot.transform.rotation = was;
+        }
     }
 
     static void RenderCamera(Camera cam, string path, int w, int h)
