@@ -982,7 +982,9 @@ public static class TruckBuild
             {
                 float reach = tries[i, 0], drop = tries[i, 1];
                 Vector3 p = cock.transform.position + cock.transform.forward * reach - cock.transform.up * drop;
-                gauges.canvasRoot.transform.SetPositionAndRotation(p, Quaternion.LookRotation(cock.transform.forward, cock.transform.up));
+                // a world-space canvas is single sided: it must face the driver, not away
+                Vector3 toCam = (cock.transform.position - p).normalized;
+                gauges.canvasRoot.transform.SetPositionAndRotation(p, Quaternion.LookRotation(toCam, cock.transform.up));
                 Debug.Log("TRUCKERS: cluster try " + i + " reach " + reach + " drop " + drop + " at " + p);
             }
             RenderCamera(cock, outDir + "/still-dash-" + i + ".png", 1280, 720);
