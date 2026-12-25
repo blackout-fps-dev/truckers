@@ -871,7 +871,19 @@ public static class TruckBuild
         {
             gauges.cockpitCamera = cock;
             gauges.BuildNow();
-            if (gauges.canvasRoot != null) gauges.canvasRoot.SetActive(true);
+            if (gauges.canvasRoot != null)
+            {
+                gauges.canvasRoot.SetActive(true);
+                // an overlay canvas never lands in a RenderTexture, so for the picture the
+                // cluster is put on the camera at 0.3 m, in front of the dashboard
+                Canvas gcv = gauges.canvasRoot.GetComponent<Canvas>();
+                if (gcv != null)
+                {
+                    gcv.renderMode = RenderMode.ScreenSpaceCamera;
+                    gcv.worldCamera = cock;
+                    gcv.planeDistance = 0.30f;
+                }
+            }
         }
         RenderCamera(cock, outDir + "/still-cockpit.png", 1280, 720);
 
