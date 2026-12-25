@@ -971,8 +971,22 @@ public static class TruckBuild
         }
         RenderCamera(cock, outDir + "/still-cockpit.png", 1280, 720);
 
-        // 3. the cab, tipped down at the cluster
+        // 3. the cab, tipped down at the cluster. Three candidate binnacle placements in one
+        // build, because a still per build is a twenty minute guess and the dash face is the
+        // one thing I cannot compute from bounds.
         cock.transform.rotation = (anchor != null ? anchor.rotation : cock.transform.rotation) * Quaternion.Euler(16f, 0f, 0f);
+        float[,] tries = { { 0.28f, 0.24f }, { 0.36f, 0.30f }, { 0.44f, 0.36f } };
+        for (int i = 0; i < tries.GetLength(0); i++)
+        {
+            if (gauges != null && gauges.canvasRoot != null)
+            {
+                float reach = tries[i, 0], drop = tries[i, 1];
+                Vector3 p = cock.transform.position + cock.transform.forward * reach - cock.transform.up * drop;
+                gauges.canvasRoot.transform.SetPositionAndRotation(p, Quaternion.LookRotation(cock.transform.forward, cock.transform.up));
+                Debug.Log("TRUCKERS: cluster try " + i + " reach " + reach + " drop " + drop + " at " + p);
+            }
+            RenderCamera(cock, outDir + "/still-dash-" + i + ".png", 1280, 720);
+        }
         RenderCamera(cock, outDir + "/still-dash.png", 1280, 720);
 
         if (gauges != null && gauges.canvasRoot != null) gauges.canvasRoot.SetActive(false);

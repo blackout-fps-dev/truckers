@@ -32,7 +32,9 @@ public class TruckGauges : MonoBehaviour
     // builds the cluster; safe to call again from the editor when rendering a still
     public void BuildNow()
     {
-        if (built) return;
+        // canvasRoot survives in the saved scene, so a second call in the stills process must
+        // not build a second canvas on top of the one that is already there
+        if (built || canvasRoot != null) return;
         built = true;
         Build();
     }
