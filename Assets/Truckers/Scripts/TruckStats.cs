@@ -1,9 +1,15 @@
 using UnityEngine;
 
-// Logs what the build is actually drawing, so the CI emulator run can report it.
+// Logs what the build is actually drawing and what the physics is doing, so the CI
+// emulator run can report real numbers instead of guesses.
 public class TruckStats : MonoBehaviour
 {
     public Transform root;
+
+    float acc;
+    int frames;
+    float clock;
+    int logged;
 
     void Start()
     {
@@ -30,6 +36,34 @@ public class TruckStats : MonoBehaviour
             }
         }
         Debug.Log("TRUCKERS: scene triangles " + tris + " meshes " + meshes + " material slots " + mats
-            + " | truck triangles " + truckTris + " meshes " + truckMeshes + " | fps target " + Application.targetFrameRate);
+            + " | truck triangles " + truckTris + " meshes " + truckMeshes + " | fps target " + Application.targetFrameRate
+            + " | screen " + Screen.width + "x" + Screen.height);
+
+        // is there anything under the truck at all?
+        Vector3 from = root != null ? root.position + Vector3.up * 20f : Vector3.up * 20f;
+        RaycastHit hit;
+        bool ok = Physics.Raycast(from, Vector3.down, out hit, 60f);
+        Debug.Log("TRUCKERS: ground under the truck " + (ok ? hit.collider.name + " at y " + hit.point.y.ToString("0.000") : "NOTHING")
+            + " | truck y " + (root != null ? root.position.y.ToString("0.000") : "?")
+            + " | gravity " + Physics.gravity.y);
+    }
+
+    void Update()
+    {
+        acc += Time.unscaledDeltaTime;
+        frames++;
+        clock += Time.unscaledDeltaTime;
+        if (acc >= 5f)
+        {
+            float fps = frames / acc;
+            Rigidbody rb = root != null ? root.GetComponent<Rigidbody>() : null;
+            string speed = rb != null ? (rb.velocity.magnitude * 3.6f).ToString("0.0") : "?";
+            Debug.Log("TRUCKERS: fps " + fps.ToString("0.0") + " | truck y " + (root != null ? root.position.y.ToString("0.00") : "?")
+                + " | speed kmh " + speed + " | t " + clock.ToString("0.0"));
+            acc = 0f;
+            frames = 0;
+            logged++;
+            if (logged >= 8) enabled = false;
+        }
     }
 }
