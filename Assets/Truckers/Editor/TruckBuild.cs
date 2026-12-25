@@ -817,8 +817,13 @@ public static class TruckBuild
         TruckGauges gauges = gaugesGo.AddComponent<TruckGauges>();
         // the binnacle goes where the cab geometry says the dash is: the bottom edge of the
         // windscreen, just behind the glass, at the driver's own x
+        // TEST: put the cluster dead centre in front of the eye, where it cannot be hidden by
+        // the dash, to prove whether a world-space canvas renders at all
+        gauges.hasClusterAnchor = true;
+        gauges.clusterAnchor = eye + new Vector3(0f, 0f, 0.45f);
+        Debug.Log("TRUCKERS: cluster anchor CENTRE TEST " + gauges.clusterAnchor);
         Bounds dash; string dashName;
-        if (DashBounds(model, eye, out dash, out dashName))
+        if (false && DashBounds(model, eye, out dash, out dashName))
         {
             gauges.hasClusterAnchor = true;
             // on the driver's side of the dash, a little above its centre line, just proud of it

@@ -261,6 +261,16 @@ public class TruckGauges : MonoBehaviour
     {
         if (canvasRoot != null && cameraRig != null && canvasRoot.activeSelf != cameraRig.IsCockpit)
             canvasRoot.SetActive(cameraRig.IsCockpit);
+        // one line so the device log says whether the world-space cluster is even on screen
+        if (canvasRoot != null && Time.frameCount % 300 == 0)
+        {
+            Canvas cv = canvasRoot.GetComponent<Canvas>();
+            Camera cam = cameraRig != null ? cameraRig.cockpitCamera : null;
+            Vector3 sp = cam != null ? cam.WorldToScreenPoint(canvasRoot.transform.position) : Vector3.zero;
+            Debug.Log("TRUCKERS: cluster canvas active " + canvasRoot.activeSelf + " mode " + (cv != null ? cv.renderMode.ToString() : "?")
+                + " pos " + canvasRoot.transform.position.ToString("0.00") + " scale " + canvasRoot.transform.lossyScale.x.ToString("0.0000")
+                + " screen " + sp.ToString("0") + " cam " + (cam != null ? cam.name : "none"));
+        }
         if (truck == null || speedNeedle == null) return;
         speedNeedle.localRotation = Quaternion.Euler(0, 0, NeedleAngle(truck.speedKmh, SpeedMax, false));
         rpmNeedle.localRotation = Quaternion.Euler(0, 0, NeedleAngle(truck.engineRpm, RpmMax, true));
