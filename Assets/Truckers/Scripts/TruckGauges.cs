@@ -165,11 +165,12 @@ public class TruckGauges : MonoBehaviour
         crt.sizeDelta = new Vector2(512f, 262f);
         crt.anchoredPosition = Vector2.zero;
         // 512 x 262 canvas units at 0.0008 m per unit is 0.41 m by 0.21 m: a real cluster
-        canvasGo.transform.localScale = Vector3.one * 0.0008f;
+        canvasGo.transform.localScale = Vector3.one * 0.0007f;
 
-        // sit it at the binnacle, in front of and below the driver's eye, facing the driver
+        // sit it down at the binnacle, not up in the glass: 0.68 m ahead of the eye and 0.39 m
+        // below it, facing the driver
         Transform eye = cockpitCamera != null ? cockpitCamera.transform : transform;
-        Vector3 clusterPos = eye.position + eye.forward * 0.78f - eye.up * 0.21f;
+        Vector3 clusterPos = eye.position + eye.forward * 0.68f - eye.up * 0.39f;
         canvasGo.transform.SetPositionAndRotation(clusterPos, Quaternion.LookRotation(eye.forward, eye.up));
 
         GameObject clusterGo = new GameObject("ClusterRoot", typeof(RectTransform));
@@ -183,7 +184,18 @@ public class TruckGauges : MonoBehaviour
         clusterT.localScale = Vector3.one;
 
         RectTransform bg = MakeImage(clusterT, "panel", null, Vector2.zero, new Vector2(500, 250));
-        bg.GetComponent<Image>().color = new Color(0.02f, 0.02f, 0.03f, 0.92f);
+        // opaque dash plastic, not a translucent grey sheet: the alpha is what made it read as
+        // an overlay laid over the frame
+        bg.GetComponent<Image>().color = new Color(0.055f, 0.055f, 0.06f, 1f);
+
+        // a binnacle around it: a bezel frame plus a hood standing proud over the top, so the
+        // panel reads as recessed into the dash rather than pasted onto it
+        Color bezel = new Color(0.03f, 0.03f, 0.035f, 1f);
+        MakeImage(clusterT, "bezelTop", null, new Vector2(0f, 131f), new Vector2(536f, 16f)).GetComponent<Image>().color = bezel;
+        MakeImage(clusterT, "bezelBottom", null, new Vector2(0f, -131f), new Vector2(536f, 16f)).GetComponent<Image>().color = bezel;
+        MakeImage(clusterT, "bezelLeft", null, new Vector2(-262f, 0f), new Vector2(16f, 262f)).GetComponent<Image>().color = bezel;
+        MakeImage(clusterT, "bezelRight", null, new Vector2(262f, 0f), new Vector2(16f, 262f)).GetComponent<Image>().color = bezel;
+        MakeImage(clusterT, "hood", null, new Vector2(0f, 152f), new Vector2(566f, 40f)).GetComponent<Image>().color = new Color(0.02f, 0.02f, 0.025f, 1f);
 
         Sprite dial = DialSprite(128);
         MakeImage(clusterT, "speedDial", dial, new Vector2(-118, 8), new Vector2(220, 220));
