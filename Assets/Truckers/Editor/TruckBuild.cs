@@ -811,19 +811,41 @@ public static class TruckBuild
         camRig.chaseCamera = chase;
         camRig.cockpitCamera = cock;
 
+        // ---- the model already has an instrument binnacle, so light it ----
+        // The dash behind the wheel carries the model's own cluster geometry. A canvas overlay
+        // never rendered here at all, so instead of drawing a second cluster on top, the model's
+        // own dials get emission and a small warm backlight, which is what makes a real cluster
+        // read as lit at a glance.
+        int litParts = 0;
+        foreach (MeshRenderer mr in model.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            Bounds b = mr.bounds;
+            if (Mathf.Abs(b.center.x - eye.x) > 0.35f) continue;
+            if (b.center.y > eye.y - 0.05f || b.center.y < eye.y - 0.55f) continue;
+            if (b.center.z < eye.z + 0.05f || b.center.z > eye.z + 0.55f) continue;
+            if (b.size.x < 0.15f || b.size.x > 0.70f) continue;
+            foreach (Material m in mr.sharedMaterials)
+            {
+                if (m == null) continue;
+                Texture tex = m.mainTexture;
+                if (m.HasProperty("_EmissionMap") && tex != null) m.SetTexture("_EmissionMap", tex);
+                if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", new Color(0.55f, 0.50f, 0.38f) * 0.9f);
+                m.EnableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            }
+            litParts++;
+            Debug.Log("TRUCKERS: lit cluster part " + mr.gameObject.name + " center " + b.center + " size " + b.size);
+        }
+        Debug.Log("TRUCKERS: lit cluster parts " + litParts);
+
         // ---- gauges, hud, audio ----
         GameObject gaugesGo = new GameObject("Gauges", typeof(RectTransform));
         gaugesGo.transform.SetParent(rig.transform, false);
         TruckGauges gauges = gaugesGo.AddComponent<TruckGauges>();
         // the binnacle goes where the cab geometry says the dash is: the bottom edge of the
         // windscreen, just behind the glass, at the driver's own x
-        // TEST: put the cluster dead centre in front of the eye, where it cannot be hidden by
-        // the dash, to prove whether a world-space canvas renders at all
-        gauges.hasClusterAnchor = true;
-        gauges.clusterAnchor = eye + new Vector3(0f, 0f, 0.45f);
-        Debug.Log("TRUCKERS: cluster anchor CENTRE TEST " + gauges.clusterAnchor);
         Bounds dash; string dashName;
-        if (false && DashBounds(model, eye, out dash, out dashName))
+        if (DashBounds(model, eye, out dash, out dashName))
         {
             gauges.hasClusterAnchor = true;
             // on the driver's side of the dash, a little above its centre line, just proud of it
