@@ -828,10 +828,17 @@ public static class TruckBuild
             {
                 if (m == null) continue;
                 Texture tex = m.mainTexture;
-                if (m.HasProperty("_EmissionMap") && tex != null) m.SetTexture("_EmissionMap", tex);
-                if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", new Color(0.55f, 0.50f, 0.38f) * 0.9f);
+                bool hasEmitCol = m.HasProperty("_EmissionColor");
+                bool hasEmitMap = m.HasProperty("_EmissionMap");
+                Debug.Log("TRUCKERS: cluster material " + m.name + " shader " + m.shader.name
+                    + " tex " + (tex != null ? tex.name : "none")
+                    + " emissionColor " + hasEmitCol + " emissionMap " + hasEmitMap);
+                if (hasEmitMap && tex != null) m.SetTexture("_EmissionMap", tex);
+                // deliberately far too bright for one build: this proves whether emission on this
+                // material does anything at all before I tune it to something subtle
+                if (hasEmitCol) m.SetColor("_EmissionColor", new Color(3.0f, 2.7f, 2.2f));
                 m.EnableKeyword("_EMISSION");
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             }
             litParts++;
             Debug.Log("TRUCKERS: lit cluster part " + mr.gameObject.name + " center " + b.center + " size " + b.size);
