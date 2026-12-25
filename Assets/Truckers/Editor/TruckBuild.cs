@@ -322,6 +322,13 @@ public static class TruckBuild
         RenderSettings.ambientIntensity = 1.05f;
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
+        // never let a slow frame hand the solver a huge step: on a software renderer a
+        // 0.2 s physics step makes a 7 t truck on stiff springs fly off the road
+        Time.fixedDeltaTime = 0.02f;
+        Time.maximumDeltaTime = 0.1f;
+        Physics.defaultSolverIterations = 12;
+        Physics.defaultSolverVelocityIterations = 4;
+
         RenderSettings.fogDensity = 0.00095f;
         RenderSettings.fogColor = new Color(0.83f, 0.77f, 0.66f);
 
@@ -507,12 +514,12 @@ public static class TruckBuild
             go.transform.localPosition = new Vector3(x, wr + 0.03f, z);
             WheelCollider w = go.AddComponent<WheelCollider>();
             w.radius = wr;
-            w.suspensionDistance = 0.14f;
+            w.suspensionDistance = 0.18f;
             w.mass = 80f;
             JointSpring spring = w.suspensionSpring;
-            spring.spring = 90000f;
-            spring.damper = 9000f;
-            spring.targetPosition = 0.45f;
+            spring.spring = 45000f;
+            spring.damper = 8000f;
+            spring.targetPosition = 0.5f;
             w.suspensionSpring = spring;
             WheelFrictionCurve fwd = w.forwardFriction;
             fwd.extremumSlip = 0.4f; fwd.extremumValue = 0.9f; fwd.asymptoteSlip = 0.9f; fwd.asymptoteValue = 0.75f; fwd.stiffness = 1.8f;
@@ -648,7 +655,7 @@ public static class TruckBuild
                 w.suspensionDistance = 0.12f;
                 w.mass = 60f;
                 JointSpring s = w.suspensionSpring;
-                s.spring = 60000f; s.damper = 7000f; s.targetPosition = 0.5f;
+                s.spring = 30000f; s.damper = 6000f; s.targetPosition = 0.5f;
                 w.suspensionSpring = s;
 
                 GameObject vis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -699,6 +706,10 @@ public static class TruckBuild
         roll.limit = 22f;
         joint.angularZLimit = roll;
         joint.projectionMode = JointProjectionMode.None;
+        // if one of the two ever gets dragged somewhere impossible, let the coupling break
+        // rather than take the other body with it
+        joint.breakForce = 250000f;
+        joint.breakTorque = 500000f;
 
         // the whole rig, for framing the chase camera
         Bounds rigB = RendererBounds(truckRoot);
@@ -769,6 +780,7 @@ public static class TruckBuild
         GameObject statsGo = new GameObject("Stats");
         TruckStats stats = statsGo.AddComponent<TruckStats>();
         stats.root = truckRoot.transform;
+        stats.trailer = trailerRoot.transform;
 
         // event system so the touch buttons work
         GameObject es = new GameObject("EventSystem");

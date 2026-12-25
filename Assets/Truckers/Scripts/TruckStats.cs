@@ -5,6 +5,7 @@ using UnityEngine;
 public class TruckStats : MonoBehaviour
 {
     public Transform root;
+    public Transform trailer;
 
     float acc;
     int frames;
@@ -59,6 +60,7 @@ public class TruckStats : MonoBehaviour
             Rigidbody rb = root != null ? root.GetComponent<Rigidbody>() : null;
             string speed = rb != null ? (rb.velocity.magnitude * 3.6f).ToString("0.0") : "?";
             Debug.Log("TRUCKERS: fps " + fps.ToString("0.0") + " | truck y " + (root != null ? root.position.y.ToString("0.00") : "?")
+                + " | trailer y " + (trailer != null ? trailer.position.y.ToString("0.00") : "?")
                 + " | speed kmh " + speed + " | t " + clock.ToString("0.0"));
             acc = 0f;
             frames = 0;
