@@ -908,6 +908,27 @@ public static class TruckBuild
         TruckCluster3D cluster = clusterGo.AddComponent<TruckCluster3D>();
         cluster.truck = vehicle;
         cluster.eye = anchor.transform;
+        // the dial numerals have to survive import: uncompressed, mipmapped, clamped
+        string[] texPaths = { "Assets/Truckers/Textures/dial-speed.png", "Assets/Truckers/Textures/dial-rpm.png", "Assets/Truckers/Textures/dial-glass.png" };
+        foreach (string tp in texPaths)
+        {
+            TextureImporter ti = AssetImporter.GetAtPath(tp) as TextureImporter;
+            if (ti == null) { Debug.Log("TRUCKERS: no importer for " + tp); continue; }
+            ti.textureCompression = tp.Contains("glass") ? TextureImporterCompression.Compressed : TextureImporterCompression.Uncompressed;
+            ti.mipmapEnabled = true;
+            ti.maxTextureSize = 1024;
+            ti.filterMode = FilterMode.Trilinear;
+            ti.wrapMode = TextureWrapMode.Clamp;
+            ti.alphaIsTransparency = tp.Contains("glass");
+            ti.SaveAndReimport();
+        }
+
+        // the printed dial faces and the glass reflection: real texture assets, so they ship in
+        // the APK instead of being rebuilt at runtime
+        cluster.speedFace = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/dial-speed.png");
+        cluster.rpmFace = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/dial-rpm.png");
+        cluster.glassTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/dial-glass.png");
+        if (cluster.speedFace == null) Debug.Log("TRUCKERS: dial-speed.png did not load");
         cluster.Build();
 
         // ---- gauges, hud, audio ----

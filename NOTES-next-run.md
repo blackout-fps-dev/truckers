@@ -179,3 +179,29 @@ render, so a silent dome can be diagnosed from the log next time instead of from
 The cluster reads now: white ticks and coloured needles in the wheel opening. The needles are
 parked at the left of the dial in Build() because a still never runs Update, so the still
 shows what a parked truck shows.
+
+## the cluster has to look like a cluster (user's verdict on build 49's still)
+
+The user looked at the picture and said it is still wrong: a black rectangle with hard edges
+sitting **on** the dash rather than in it, dials with no numbers, no bezel and no glass face.
+His four requirements, in his order: the plate takes the shape of the opening and sits inside
+the dash; a bezel round the dials; numbers on the dials; a light glass face that reflects.
+
+What changed for build 51:
+
+- **Shape.** The plate is a superellipse (rounded rectangle), not a rect, and it sits inside a
+  larger near-black recess plate 12 mm further back, which gives the shadow gap that reads as
+  sunk. Both have a side wall, so the shell has visible thickness.
+- **Housing.** A flared band runs from the binnacle's edge outward and 45 mm forward, so the
+  flat edge of the panel is hidden behind its own hood and the cluster is framed by the dash
+  rather than pasted onto it.
+- **Numbers.** The dial faces are printed textures now (Assets/Truckers/Textures/dial-*.png,
+  drawn by a PIL script): 0-120 km/h in 20s with 10 km/h ticks, and 0-24 x100 r/min in 4s
+  with a red band from 19. The tick quads and the flat black faces are gone.
+- **Bezel.** A metal ring round each dial, proud of the face.
+- **Glass.** A quad with a soft diagonal reflection streak, Unlit/Transparent, 12 mm in front.
+
+Cost: the cluster is about 1,340 triangles and about 12 draw calls, up from 232 and 5.
+
+The dial textures are imported uncompressed with mipmaps, because a compressed 1024 dial turns
+the numerals to mush at the size this is actually seen.
