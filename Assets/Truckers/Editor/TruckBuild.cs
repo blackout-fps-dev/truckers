@@ -31,7 +31,6 @@ public static class TruckBuild
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.Refresh();
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
-            RenderStills();
 
             Directory.CreateDirectory("Builds");
             BuildPlayerOptions opts = new BuildPlayerOptions();
@@ -67,8 +66,9 @@ public static class TruckBuild
         PlayerSettings.allowedAutorotateToPortrait = false;
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
         PlayerSettings.colorSpace = ColorSpace.Linear;
-        PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.Mono2x);
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+        // IL2CPP because x86_64 (the CI emulator) is not available on Mono; ARM64 for the phone
+        PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
         PlayerSettings.stripEngineCode = true;
@@ -600,6 +600,22 @@ public static class TruckBuild
         }
         Directory.CreateDirectory("Builds");
         return "Builds";
+    }
+
+    [MenuItem("Truckers/Render Stills")]
+    public static void RenderStillsOnly()
+    {
+        try
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            RenderStills();
+            EditorApplication.Exit(0);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("TRUCKERS: stills exception " + e);
+            EditorApplication.Exit(1);
+        }
     }
 
     static void RenderStills()
