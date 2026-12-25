@@ -253,6 +253,28 @@ public static class TruckBuild
         return found;
     }
 
+    // the dash is whatever solid part sits in front of and below the driver's eye, nearest the
+    // driver's own x. Naming is useless in this model (Object_6, Object_14), so the region is
+    // the only reliable way to find it.
+    static bool DashBounds(GameObject model, Vector3 eye, out Bounds dash, out string name)
+    {
+        dash = new Bounds();
+        name = "";
+        bool found = false;
+        float best = 0f;
+        foreach (MeshRenderer r in model.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            Bounds b = r.bounds;
+            if (b.center.z < eye.z + 0.05f || b.center.z > eye.z + 1.05f) continue;
+            if (b.center.y > eye.y - 0.10f || b.center.y < eye.y - 0.80f) continue;
+            if (Mathf.Abs(b.center.x - eye.x) > 0.70f) continue;
+            if (b.size.y > 0.6f) continue;          // skip the cab shell and the doors
+            float vol = b.size.x * b.size.y * b.size.z;
+            if (vol > best) { best = vol; dash = b; name = r.gameObject.name; found = true; }
+        }
+        return found;
+    }
+
     static void CheckMaterials(GameObject root, string label)
     {
         int bad = 0;
@@ -795,13 +817,14 @@ public static class TruckBuild
         TruckGauges gauges = gaugesGo.AddComponent<TruckGauges>();
         // the binnacle goes where the cab geometry says the dash is: the bottom edge of the
         // windscreen, just behind the glass, at the driver's own x
-        Bounds ws;
-        if (WindscreenBounds(model, seatTop - 0.2f, out ws))
+        Bounds dash; string dashName;
+        if (DashBounds(model, eye, out dash, out dashName))
         {
             gauges.hasClusterAnchor = true;
-            gauges.clusterAnchor = new Vector3(eye.x, ws.min.y - 0.02f, ws.center.z - 0.12f);
+            // on the driver's side of the dash, a little above its centre line, just proud of it
+            gauges.clusterAnchor = new Vector3(eye.x, dash.center.y + dash.extents.y * 0.15f, dash.center.z - 0.06f);
             Debug.Log("TRUCKERS: cluster anchor " + gauges.clusterAnchor + " | eye " + eye
-                + " | windscreen center " + ws.center + " size " + ws.size + " min y " + ws.min.y);
+                + " | dash part " + dashName + " center " + dash.center + " size " + dash.size);
         }
         else
         {
