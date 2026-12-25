@@ -1,39 +1,52 @@
-# Where build 1 stands, and the exact next steps
+# Truckers — notes carried between builds
 
-## State (saved in /workspace/truckers, git repo, 4 commits)
-- Assets/Truckers/Scripts: TruckVehicle, TruckCameraRig, TruckHud, TruckGauges, TruckAudio, TouchButton
-- Assets/Truckers/Editor/TruckBuild.cs: builds the whole scene and the APK (menu Truckers/Build APK)
-- Assets/Truckers/Models: K1.glb (13.9 MB), T1/ (scene.gltf + bin + texture)
-- Assets/Truckers/Audio: six loops cut from Work With Sounds field recordings (CC BY 4.0, see CREDITS.md)
-- Assets/Truckers/Shaders/Glass.shader: double-sided transparent glass
-- ci/: truckers.yml, truckers-emulator.yml, build.sh, truckers-emulator-run.sh (for nightfall-ci)
-- ~/.ssh/truckers_deploy(.pub): my deploy key, not yet registered anywhere
+## What build 1 is
 
-## What blocks the build
-The vault token "GitHub token - blackout-fps-dev" is READ ONLY: pushing to nightfall-ci was
-denied ("Permission to blackout-fps-dev/nightfall-ci.git denied"). It also cannot create
-repositories or write Actions secrets. So everything that writes to GitHub goes through the
-cloud browser, which is signed in as blackout-fps-dev (config-h).
+A working Android build of a Truckers of Europe 3 style driving game: one Scania R440
+tractor (K1) with a container trailer (T1), a desert road, a chase camera and a cab
+camera, a live instrument cluster, recorded engine/wind/tyre sound, and a manual or
+automatic gearbox.
 
-## The path that works, in order
-1. Browser: create repo `blackout-fps-dev/truckers` (public only if main says the user agreed).
-2. Browser: repo Settings -> Deploy keys -> Add deploy key, paste the contents of
-   ~/.ssh/truckers_deploy.pub, tick "Allow write access".
-3. Sandbox: git remote add origin ssh://git@github.com/blackout-fps-dev/truckers.git &&
-   GIT_SSH_COMMAND="ssh -i ~/.ssh/truckers_deploy -o StrictHostKeyChecking=no" git push -u origin master
-4. Browser: in nightfall-ci (which already holds UNITY_EMAIL / UNITY_PASSWORD), use
-   "Add file -> Upload files" with cloud_browser.upload-file to upload:
-   .github/workflows/truckers.yml, .github/workflows/truckers-emulator.yml,
-   .github/truckers-build.sh, .github/truckers-emulator-run.sh
-   and commit them to a NEW branch named `truckers` (the build workflow fires on push to it).
-5. Watch the run with the read-only token: gh run list -R blackout-fps-dev/nightfall-ci
-6. The APK is published by the workflow as a release tag truckers-<run>; download it with curl.
-7. For the emulator evidence, commit any trivial change to branch `truckers-emu` (or use the
-   Actions UI "Run workflow"), then download the evidence.zip release asset.
+The project lives in this repository. The build line lives in the public
+`blackout-fps-dev/nightfall-ci` repository on branch `truckers` (workflow
+`truckers.yml`), and the device run lives on branch `truckers-emu`
+(workflow `truckers-emulator.yml`). Pushing to `ci-trigger.txt` on `truckers` or
+`emu-trigger.txt` on `truckers-emu` starts a run.
 
-## First-build risks to check in the log
-- glTFast 6.0.1 must resolve; if the .glb fails to import the log says "model did not import".
-- Compile errors: the code was never compiled outside CI.
-- Which side the cockpit anchor lands on: if glTFast mirrors the model, the driver seat is at
-  +X and the anchor needs its sign flipped (one line, -0.60f -> 0.60f).
-- Trailer orientation is auto-detected from its wheel meshes; check the log line.
+## Things that cost builds, so they are written down
+
+- **K1 arrives upright.** It needs no rotation. A four-quarter-turn search that scored
+  "glass above the tyres" picked a 180 roll and laid the truck on its roof, because the
+  material named `HL_Glass` is the **headlight** glass, not the windscreen (upright it
+  sits at y = 0.81 m), and the group taken for the tyres is the front bumper. Judge
+  orientation from pictures (`pose-0..3.png` are rendered for exactly this), not from
+  material names.
+- **The cockpit eye** is placed from the driver seat's bounds and the front glass's
+  z, not from typed model coordinates: eye = (seat.x, seatTop + 0.06, glass.z - 0.80).
+- **The cluster** must be an overlay canvas, because a camera-plane canvas is occluded by
+  the dashboard. Overlay canvases do not render into a RenderTexture, so the stills pass
+  switches it to a camera canvas at 0.3 m for the picture only.
+- **The dunes** are hard-clamped so their near edge can never come inside 60 m of the
+  centre line, and there is a 2 m gravel shoulder each side of the carriageway.
+- **The trailer** model is narrow for its length; it is scaled to 7.2 m long and widened
+  to 2.44 m, which puts the container at real proportions. Its own wheels are hidden
+  (three duplicate copies each) and replaced with cylinders plus a rim and an axle bar.
+- **Wheel colliders never made contact on the device.** The road has a collider (a
+  startup raycast hits `Road` at y = 0.02) and gravity is on, yet the whole rig fell from
+  the first frame. Build 1 therefore drives on box colliders with an arcade drive.
+  Next attempt: place each wheel collider from the **visual wheel mesh's world bounds**
+  (centre and radius off the renderer), and confirm the radius is the tyre's, not the
+  hub's. Also keep `Time.maximumDeltaTime` at 0.1: at 0.4 fps an uncapped frame hands the
+  solver a 2.5 s step and no collider survives it.
+- **The emulator is a software renderer.** Its frame rate is a sanity number, not a phone
+  number. The app logs a real 5 s average as `TRUCKERS: fps`, and the startup log carries
+  the triangle count, the ground raycast, and the truck and trailer heights.
+
+## Next pass, in the order it matters
+
+1. Bring the cab up to "exactly real": sink the cluster into the dash face, add a gear
+   lever, pedals and a working interior mirror, and give the dash a real material.
+2. Wheel colliders from the visual wheel bounds, so suspension and steering feel come
+   back and the arcade drive can go.
+3. Sky and haze: the horizon still reads as a band rather than distance.
+4. Traffic, a destination, and a reason to drive.
