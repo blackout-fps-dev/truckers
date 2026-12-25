@@ -963,15 +963,10 @@ public static class TruckBuild
             if (gauges.canvasRoot != null)
             {
                 gauges.canvasRoot.SetActive(true);
-                // an overlay canvas never lands in a RenderTexture, so for the picture the
-                // cluster is put on the camera at 0.3 m, in front of the dashboard
-                Canvas gcv = gauges.canvasRoot.GetComponent<Canvas>();
-                if (gcv != null)
-                {
-                    gcv.renderMode = RenderMode.ScreenSpaceCamera;
-                    gcv.worldCamera = cock;
-                    gcv.planeDistance = 0.30f;
-                }
+                // The cluster is world-space geometry now, so the still must leave it exactly
+                // where the player sees it. It used to be forced onto the camera at 0.3 m here,
+                // which meant every still showed a panel pinned to the lens and no still ever
+                // showed the real binnacle placement.
             }
         }
         RenderCamera(cock, outDir + "/still-cockpit.png", 1280, 720);
