@@ -3,10 +3,13 @@ using UnityEngine;
 // Logs what the build is actually drawing, so the CI emulator run can report it.
 public class TruckStats : MonoBehaviour
 {
+    public Transform root;
+
     void Start()
     {
         int tris = 0, meshes = 0, mats = 0;
-        MeshRenderer[] rs = GetComponentsInChildren<MeshRenderer>(true);
+        Transform t = root != null ? root : transform;
+        MeshRenderer[] rs = t.GetComponentsInChildren<MeshRenderer>(true);
         foreach (MeshRenderer r in rs)
         {
             MeshFilter mf = r.GetComponent<MeshFilter>();

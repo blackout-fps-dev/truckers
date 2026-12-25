@@ -294,11 +294,14 @@ public static class TruckBuild
         ground.transform.localScale = new Vector3(900f, 1f, 1400f);
         ground.transform.position = new Vector3(0f, -0.06f, 3200f);
         ground.GetComponent<MeshRenderer>().sharedMaterial = sandMat;
-        Object.DestroyImmediate(ground.GetComponent<Collider>());
+        MeshCollider groundCol = ground.GetComponent<MeshCollider>();
+        if (groundCol == null) groundCol = ground.AddComponent<MeshCollider>();
 
         Material roadMat = Mat("Asphalt", new Color(0.13f, 0.13f, 0.14f), 0.12f, 0f);
         GameObject road = MeshObject("Road", BuildRoad(-150f, 7000f, 10f, 4.5f, 0.02f, 8f), roadMat, world.transform);
         road.isStatic = true;
+        MeshCollider roadCol = road.AddComponent<MeshCollider>();
+        roadCol.sharedMesh = road.GetComponent<MeshFilter>().sharedMesh;
 
         Material paintMat = Mat("Paint", new Color(0.92f, 0.92f, 0.90f), 0.3f, 0f);
         MeshObject("EdgeLeft", BuildRoad(-150f, 7000f, 10f, 0.10f, 0.035f, 8f, -4.1f), paintMat, world.transform);
@@ -572,7 +575,8 @@ public static class TruckBuild
         hud.audioRig = audioRig;
 
         GameObject statsGo = new GameObject("Stats");
-        statsGo.AddComponent<TruckStats>();
+        TruckStats stats = statsGo.AddComponent<TruckStats>();
+        stats.root = truckRoot.transform;
 
         // event system so the touch buttons work
         GameObject es = new GameObject("EventSystem");
