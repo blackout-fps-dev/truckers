@@ -623,6 +623,7 @@ public static class TruckBuild
         twc.transform.SetParent(trailerRoot.transform, false);
         float tWheelR = 0.5f;
         Material tyreMat = Mat("Tyre", new Color(0.07f, 0.07f, 0.08f), 0.18f, 0f);
+        Material rimMat = Mat("Rim", new Color(0.62f, 0.63f, 0.65f), 0.55f, 0.35f);
         float[] axleZ = { tB2.min.z + 1.10f, tB2.min.z + 2.45f };
         foreach (float az in axleZ)
         {
@@ -647,7 +648,28 @@ public static class TruckBuild
                 vis.transform.localScale = new Vector3(1f, 0.18f, 1f);
                 Object.DestroyImmediate(vis.GetComponent<Collider>());
                 vis.GetComponent<MeshRenderer>().sharedMaterial = tyreMat;
+
+                // a rim, so a wheel reads as a wheel and not as a black disc lying on the road
+                GameObject rim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                rim.name = "TRim";
+                rim.transform.SetParent(go.transform, false);
+                rim.transform.localPosition = Vector3.zero;
+                rim.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                rim.transform.localScale = new Vector3(0.58f, 0.19f, 0.58f);
+                Object.DestroyImmediate(rim.GetComponent<Collider>());
+                rim.GetComponent<MeshRenderer>().sharedMaterial = rimMat;
             }
+        }
+        foreach (float az in axleZ)
+        {
+            GameObject axle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            axle.name = "TAxle";
+            axle.transform.SetParent(twc.transform, false);
+            axle.transform.localPosition = new Vector3(0f, tWheelR, az);
+            axle.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            axle.transform.localScale = new Vector3(0.12f, tB2.size.x * 0.34f, 0.12f);
+            Object.DestroyImmediate(axle.GetComponent<Collider>());
+            axle.GetComponent<MeshRenderer>().sharedMaterial = tyreMat;
         }
         Debug.Log("TRUCKERS: T1 wheels at z " + axleZ[0] + " and " + axleZ[1]);
 

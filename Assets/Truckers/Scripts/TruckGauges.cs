@@ -153,7 +153,7 @@ public class TruckGauges : MonoBehaviour
         {
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = cockpitCamera;
-            canvas.planeDistance = 0.45f;
+            canvas.planeDistance = 0.62f;
         }
         else
         {
@@ -172,7 +172,8 @@ public class TruckGauges : MonoBehaviour
         crt.anchorMin = new Vector2(0.5f, 0f);
         crt.anchorMax = new Vector2(0.5f, 0f);
         crt.pivot = new Vector2(0.5f, 0f);
-        crt.anchoredPosition = new Vector2(0f, -70f);
+        crt.anchoredPosition = new Vector2(0f, -185f);
+        crt.localScale = Vector3.one * 0.78f;
         crt.sizeDelta = new Vector2(512, 262);
 
         RectTransform bg = MakeImage(canvasGo.transform, "panel", null, Vector2.zero, new Vector2(500, 250));
