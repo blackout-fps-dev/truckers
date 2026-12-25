@@ -6,10 +6,12 @@ Shader "Truckers/SkyGradient"
     }
     SubShader
     {
-        // Background queue and no depth write: the dome is a backdrop, never an occluder, so it
-        // can never hide the ground however large its radius is. No fog either, because the
-        // whole point of the dome is that it *is* the haze at the horizon.
-        Tags { "Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox" }
+        // Geometry-10, not Background: in the Background queue the camera's own skybox pass
+        // drew over the dome and nothing showed at all. Ten queues below the opaque queue is
+        // after the skybox and before every opaque object, and with no depth write the dome is
+        // a backdrop that can never hide the ground however large its radius is. No fog either,
+        // because the whole point of the dome is that it *is* the haze at the horizon.
+        Tags { "Queue"="Geometry-10" "RenderType"="Opaque" "PreviewType"="Skybox" }
         ZWrite Off
         Cull Off
         Pass

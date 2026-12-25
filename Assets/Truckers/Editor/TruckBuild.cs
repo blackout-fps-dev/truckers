@@ -381,7 +381,7 @@ public static class TruckBuild
         // the fog colour and the dome's horizon colour are the same value on purpose: that is
         // what removes the hard line where the ground stopped and the sky started
         Color haze = new Color(0.87f, 0.85f, 0.78f);
-        RenderSettings.fogDensity = 0.0024f;
+        RenderSettings.fogDensity = 0.0030f;
         RenderSettings.fogColor = haze;
 
         // ---- sky dome ----
@@ -826,6 +826,10 @@ public static class TruckBuild
         chase.fieldOfView = 60f;
         chase.nearClipPlane = 0.1f;
         chase.farClipPlane = 1400f;
+        // no skybox pass at all: the dome is the sky, so nothing can draw over it, and if the
+        // dome ever fails the clear colour is the same haze the fog fades to
+        chase.clearFlags = CameraClearFlags.SolidColor;
+        chase.backgroundColor = RenderSettings.fogColor;
         chaseGo.AddComponent<AudioListener>();
 
         GameObject cockGo = new GameObject("CockpitCamera");
@@ -834,6 +838,8 @@ public static class TruckBuild
         cock.fieldOfView = 60f;
         cock.nearClipPlane = 0.03f;
         cock.farClipPlane = 900f;
+        cock.clearFlags = CameraClearFlags.SolidColor;
+        cock.backgroundColor = RenderSettings.fogColor;
         cock.enabled = false;
 
         camRig.chaseCamera = chase;
@@ -1127,7 +1133,19 @@ public static class TruckBuild
         // the dome is built at runtime on the device, so a still has to build it and move it
         // onto the camera it is rendering from, exactly as LateUpdate would
         SkyDome dome = Object.FindFirstObjectByType<SkyDome>();
-        if (dome != null) { dome.Build(); dome.SnapTo(cam); }
+        if (dome != null)
+        {
+            dome.Build();
+            dome.SnapTo(cam);
+            MeshRenderer dmr = dome.GetComponentInChildren<MeshRenderer>();
+            MeshFilter dmf = dome.GetComponentInChildren<MeshFilter>();
+            Debug.Log("TRUCKERS: dome check visible " + (dmr != null ? dmr.isVisible.ToString() : "no renderer")
+                + " verts " + (dmf != null && dmf.sharedMesh != null ? dmf.sharedMesh.vertexCount.ToString() : "no mesh")
+                + " shader " + (dmr != null && dmr.sharedMaterial != null ? dmr.sharedMaterial.shader.name : "no material")
+                + " queue " + (dmr != null && dmr.sharedMaterial != null ? dmr.sharedMaterial.renderQueue.ToString() : "-")
+                + " cam " + cam.name + " at " + cam.transform.position);
+        }
+        else Debug.Log("TRUCKERS: no SkyDome in the scene for " + path);
 
         RenderTexture rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
         RenderTexture prevTarget = cam.targetTexture;

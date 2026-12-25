@@ -161,3 +161,21 @@ no depth write so it can never occlude the ground. Fog density went from 0.00095
 which puts the ground at 91% haze by 600 m: the road dissolves instead of converging to a
 point. `Assets/Truckers/Resources/SkyGradient.shader` is the dome's shader and the material
 asset is created beside it, so both ship in the build.
+
+## build 50: the dome was losing to the skybox pass
+
+Build 49's dome built, had a material, had a mesh, and drew nothing: the stills sky was pixel
+for pixel the same as build 48's. A mesh in the Background queue loses to the camera's own
+skybox pass, which draws over it. The dome is now in queue Geometry-10 (after the skybox,
+before every opaque object) with no depth write, and both cameras clear to a solid colour
+equal to the fog colour instead of the skybox, so there is nothing left to draw over it. If
+the dome ever fails again the sky falls back to that flat haze rather than to a hard line.
+
+The fog also measured weaker than expected in the still: the ground at the horizon was only
+about 60% of the haze colour at 0.0024, so it is 0.0030 now. The stills log prints the dome's
+renderer state (`TRUCKERS: dome check visible ... verts ... shader ... queue ...`) on every
+render, so a silent dome can be diagnosed from the log next time instead of from a guess.
+
+The cluster reads now: white ticks and coloured needles in the wheel opening. The needles are
+parked at the left of the dial in Build() because a still never runs Update, so the still
+shows what a parked truck shows.

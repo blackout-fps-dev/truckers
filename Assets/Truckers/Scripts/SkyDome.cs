@@ -53,19 +53,28 @@ public class SkyDome : MonoBehaviour
         m.name = "SkyDome";
         if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", Gradient(horizon, zenith, hazeDegrees));
         else m.color = horizon;
+        // belt and braces: the queue comes from the shader tag, but a material asset saved
+        // before that tag changed keeps the old one
+        m.renderQueue = 1990;
 
         // the scene saved by the build script already carries a dome; reuse it rather than
         // stacking a second one on top of it
         Transform existing = transform.Find("Dome");
         if (existing != null)
         {
+            MeshFilter ef = existing.GetComponent<MeshFilter>();
+            if (ef == null) ef = existing.gameObject.AddComponent<MeshFilter>();
+            if (ef.sharedMesh == null) ef.sharedMesh = SphereMesh(48, 24);
             MeshRenderer er = existing.GetComponent<MeshRenderer>();
-            if (er != null) er.sharedMaterial = m;
+            if (er == null) er = existing.gameObject.AddComponent<MeshRenderer>();
+            er.sharedMaterial = m;
             existing.localPosition = Vector3.zero;
             existing.localRotation = Quaternion.identity;
             existing.localScale = Vector3.one * radius;
             dome = existing;
-            Debug.Log("TRUCKERS: skydome reused, radius " + radius);
+            Debug.Log("TRUCKERS: skydome reused, radius " + radius + " verts " + ef.sharedMesh.vertexCount
+                + " shader " + (er.sharedMaterial != null ? er.sharedMaterial.shader.name : "none")
+                + " queue " + (er.sharedMaterial != null ? er.sharedMaterial.renderQueue : -1));
             return;
         }
 
@@ -80,7 +89,9 @@ public class SkyDome : MonoBehaviour
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         mr.receiveShadows = false;
         dome = go.transform;
-        Debug.Log("TRUCKERS: skydome radius " + radius + " horizon " + horizon + " zenith " + zenith);
+        Debug.Log("TRUCKERS: skydome built, radius " + radius + " horizon " + horizon + " zenith " + zenith
+            + " verts " + SphereMesh(48, 24).vertexCount
+            + " shader " + (m.shader != null ? m.shader.name : "none") + " queue " + m.renderQueue);
     }
 
     // v = 0 at the bottom pole, v = 1 at the top, so the texture reads straight up the sky

@@ -67,6 +67,9 @@ public class TruckCluster3D : MonoBehaviour
         GameObject pivot = new GameObject("needlePivot");
         pivot.transform.SetParent(root, false);
         pivot.transform.localPosition = new Vector3(centre.x, centre.y, NeedleZ);
+        // rest position at the left of the dial, so a still that never runs Update still shows
+        // the needles where a parked truck puts them
+        pivot.transform.localRotation = Quaternion.Euler(0f, 0f, 135f);
         GameObject n = Quad(pivot.transform, "needle", Vector2.zero, new Vector2(radius * 0.09f, radius * 0.82f), needleMat, 0f, 0f);
         n.transform.localPosition = new Vector3(0f, radius * 0.30f, 0f);
         return pivot.transform;
