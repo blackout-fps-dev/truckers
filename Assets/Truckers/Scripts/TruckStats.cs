@@ -65,7 +65,6 @@ public class TruckStats : MonoBehaviour
             acc = 0f;
             frames = 0;
             logged++;
-            if (logged >= 8) enabled = false;
         }
     }
 }
