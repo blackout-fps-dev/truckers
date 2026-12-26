@@ -570,7 +570,7 @@ public static class TruckBuild
         leafMat.SetFloat("_Glossiness", 0.18f);
         leafMat.SetFloat("_Metallic", 0f);
         if (leafTex != null) leafMat.mainTexture = leafTex;
-        leafMat.SetFloat("_Cutoff", 0.42f);
+        leafMat.SetFloat("_Cutoff", 0.28f);
         leafMat.SetOverrideTag("RenderType", "TransparentCutout");
         leafMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
         leafMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
@@ -596,7 +596,7 @@ public static class TruckBuild
         barkMat.SetFloat("_Glossiness", 0.12f);
         barkMat.SetFloat("_Metallic", 0f);
         if (barkTex != null) barkMat.mainTexture = barkTex;
-        TruckTrees.Build(world, leafMat, barkMat, RoadCenter, -60f, 1400f, 150, 5.6f, 7717);
+        TruckTrees.Build(world, leafMat, barkMat, RoadCenter, -60f, 1400f, 220, 5.6f, 7717);
         Debug.Log("TRUCKERS: trees " + (leafTex != null ? "leaf ok" : "leaf MISSING")
             + " " + (barkTex != null ? "bark ok" : "bark MISSING"));
 
@@ -1326,6 +1326,19 @@ public static class TruckBuild
         gauges.cameraRig = camRig;
         gauges.cockpitCamera = cock;
         camRig.gauges = gauges;
+
+        // The gauge canvas is world-space geometry and it was built while the cockpit camera was
+        // still at the origin, so it faced the wrong way and the driver read it mirrored. Face it
+        // at the camera that actually exists.
+        gauges.BuildNow();
+        if (gauges.canvasRoot != null)
+        {
+            Vector3 cp = gauges.canvasRoot.transform.position;
+            Vector3 toCam = camAnchor.transform.position - cp;
+            gauges.canvasRoot.transform.rotation = Quaternion.LookRotation(
+                new Vector3(toCam.x, toCam.y * 0.35f, toCam.z).normalized, Vector3.up);
+            Debug.Log("TRUCKERS: gauge canvas faced at " + cp + " -> " + camAnchor.transform.position);
+        }
 
         GameObject audioGo = new GameObject("TruckAudio");
         audioGo.transform.SetParent(truckRoot.transform, false);
