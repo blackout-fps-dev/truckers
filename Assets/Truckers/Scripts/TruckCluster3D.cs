@@ -330,15 +330,19 @@ public class TruckCluster3D : MonoBehaviour
         tripTex.Apply(false);
     }
 
+    // y runs top-down here (0 = the top of the glass) because that is how a display is laid out;
+    // SetPixels32 counts rows from the bottom, so the row is flipped on the way in. Without the
+    // flip every digit was mirrored upside down - a 0 hides it, a 4 does not.
     static void Fill(Color32[] px, int W, int H, int x0, int y0, int x1, int y1, Color32 c)
     {
         for (int y = y0; y < y1; y++)
         {
             if (y < 0 || y >= H) continue;
+            int row = H - 1 - y;
             for (int x = x0; x < x1; x++)
             {
                 if (x < 0 || x >= W) continue;
-                px[y * W + x] = c;
+                px[row * W + x] = c;
             }
         }
     }
@@ -437,6 +441,8 @@ public class TruckCluster3D : MonoBehaviour
         Mesh m = new Mesh();
         float x = w * 0.5f, y = h * 0.5f;
         m.vertices = new Vector3[] { new Vector3(-x, -y, 0f), new Vector3(x, -y, 0f), new Vector3(x, y, 0f), new Vector3(-x, y, 0f) };
+        // u runs with local +X: the lamp icons come out the right way round on a plain quad, so a
+        // texture that carries writing only has to worry about the row order, not the column one.
         m.uv = new Vector2[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
         m.triangles = new int[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
         m.RecalculateNormals();
