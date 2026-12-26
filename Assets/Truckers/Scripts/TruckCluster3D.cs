@@ -83,10 +83,11 @@ public class TruckCluster3D : MonoBehaviour
         // is clear of the rim: pushed forward of the dash face so it is not buried in it.
         float sr = height * 0.13f;
         float podZ = FaceZ + 0.045f;
-        // out past the steering rim and up on the dash top, where the driver can actually see
-        // them: at -0.335 width they landed behind the rim and read as a black blob
-        Vector2 podA = new Vector2(-width * 0.70f, height * 0.30f);
-        Vector2 podB = new Vector2(-width * 0.70f, height * 0.02f);
+        // side by side on the dash face to the driver's right of the binnacle: past the steering
+        // rim, and below the dash top edge so they sit on the panel instead of floating over the
+        // road. At -0.335 width they were behind the rim; stacked, the lower one was hidden.
+        Vector2 podA = new Vector2(-width * 0.78f, -height * 0.18f);
+        Vector2 podB = new Vector2(-width * 1.05f, -height * 0.18f);
         Disc(root, "auxPodBackA", podA, sr * 1.25f, panelMat, podZ - 0.004f);
         Disc(root, "auxPodBackB", podB, sr * 1.25f, panelMat, podZ - 0.004f);
         fuelNeedle = SmallDial("fuel", podA, sr, fuelFace, Mat("FuelNeedle", new Color(0.95f, 0.96f, 0.98f)), podZ);
