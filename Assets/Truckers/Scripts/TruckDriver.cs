@@ -102,7 +102,10 @@ public class TruckDriver : MonoBehaviour
         Aim(lower, target);
         // the hand lies over the rim with the fingers pointing down its face, then each finger
         // curls toward the wheel's centre so the grip closes instead of the hand lying flat
-        Aim(hand, hand.position - grip.forward * 0.03f - Vector3.up * 0.11f);
+        // fingers run down the face of the rim in the wheel's own frame, so the grip stays a grip
+        // when the wheel is turned
+        Vector3 down = wheelPivot != null ? -wheelPivot.up : Vector3.down;
+        Aim(hand, hand.position + down * 0.11f - grip.forward * 0.03f);
         Transform[] fingers = grip == leftGrip ? leftFingers : rightFingers;
         Curl(fingers, grip);
     }
