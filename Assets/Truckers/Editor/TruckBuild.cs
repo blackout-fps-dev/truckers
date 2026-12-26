@@ -753,10 +753,10 @@ public static class TruckBuild
         // own anchor half a step back and a little higher. Everything else keeps the model's eye.
         GameObject camAnchor = new GameObject("CockpitCameraAnchor");
         camAnchor.transform.SetParent(truckRoot.transform, false);
-        camAnchor.transform.localPosition = anchor.transform.localPosition + new Vector3(0f, 0.02f, -0.26f);
+        camAnchor.transform.localPosition = anchor.transform.localPosition + new Vector3(0f, -0.05f, -0.26f);
         // and the eye drops a little: a driver looks down at the road over the wheel, and the hands
         // on the rim have to be in the picture or the wheel still looks like it is turning itself
-        camAnchor.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.30f, 1f), Vector3.up);
+        camAnchor.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.38f, 1f), Vector3.up);
         Vector3 camEye = truckRoot.transform.TransformPoint(camAnchor.transform.localPosition);
         Debug.Log("TRUCKERS: camera eye " + camEye + " (model eye " + eye + ")");
 
