@@ -11,6 +11,7 @@ public class TruckHud : MonoBehaviour
     public TruckVehicle truck;
     public TruckCameraRig cameraRig;
     public TruckAudio audioRig;
+    public TruckGearLever gearLever;   // the manual box: the player shifts
     public Sprite roundSprite;   // plain white disc, kept for anything that wants a tint
     public Sprite glassSprite;   // the disc colours are baked in, because the Image tint did
     public Sprite gasSprite;     // not survive to the device in build 57 and every button came
@@ -146,10 +147,19 @@ public class TruckHud : MonoBehaviour
         cameraBtn = Click(root, "camera", "CAM", new Vector2(1f, 1f), new Vector2(-224f, -70f),
                           new Vector2(104f, 104f), glassSprite, 26);
 
-        // gear readout, bottom centre: a badge, not a button
-        RectTransform gearRt = Round(root, "gear", new Vector2(0.5f, 0f), new Vector2(0f, 96f),
-                                     new Vector2(104f, 104f), glassSprite);
-        gearLabel = Caption(gearRt, "N", 46, FontStyle.Bold);
+        // bottom centre: the gear lever's H gate, so the player shifts and the lever in the cab
+        // follows. The badge only stays for a build that has no lever wired in.
+        if (gearLever != null)
+        {
+            gearLever.padSprite = glassSprite;
+            gearLever.BuildPad(root);
+        }
+        else
+        {
+            RectTransform gearRt = Round(root, "gear", new Vector2(0.5f, 0f), new Vector2(0f, 96f),
+                                         new Vector2(104f, 104f), glassSprite);
+            gearLabel = Caption(gearRt, "N", 46, FontStyle.Bold);
+        }
 
         // speed, top left, no box: a number and its unit
         speedLabel = TextLabel(root, "speed", "0", new Vector2(0f, 1f), new Vector2(30f, -34f),
@@ -161,9 +171,8 @@ public class TruckHud : MonoBehaviour
         cameraBtn.onClick.AddListener(OnCamera);
         engineBtn.onClick.AddListener(OnEngine);
 
-        // the gear buttons were development tools and are gone from the screen, so the box
-        // shifts for the player until the in-cab lever exists
-        if (truck != null) truck.automatic = true;
+        // he chose a manual box: the lever shifts, the game does not shift for the player
+        if (truck != null) truck.automatic = false;
     }
 
     Text TextLabel(Transform parent, string name, string text, Vector2 anchor, Vector2 pos,

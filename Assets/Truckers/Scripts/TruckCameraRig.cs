@@ -40,6 +40,9 @@ public class TruckCameraRig : MonoBehaviour
         Apply();
     }
 
+    // the mirrors only need to render while the driver is looking at them
+    public bool inCockpit { get { return cockpit; } }
+
     public void ToggleView()
     {
         cockpit = !cockpit;
