@@ -328,13 +328,14 @@ public static class TruckBuild
     }
 
     // a hand-hold point on the rim: +z points out of the wheel, +x runs along the rim
-    static Transform RimGrip(Transform pivot, Vector2 at, string name)
+    static Transform RimGrip(Transform pivot, Vector3 world, string name)
     {
         GameObject go = new GameObject(name);
-        go.transform.SetParent(pivot, false);
-        go.transform.localPosition = new Vector3(at.x, at.y, 0f);
-        Vector3 outward = new Vector3(at.x, at.y, 0f).normalized;
-        go.transform.localRotation = Quaternion.LookRotation(outward, Vector3.forward);
+        go.transform.SetParent(pivot, true);
+        go.transform.position = world;
+        Vector3 off = world - pivot.position;
+        Vector3 outward = (off - pivot.forward * Vector3.Dot(off, pivot.forward)).normalized;
+        go.transform.rotation = Quaternion.LookRotation(outward, pivot.forward);
         return go.transform;
     }
 
@@ -858,10 +859,64 @@ public static class TruckBuild
         {
             Vector3 wc = wheelR.bounds.center;
             float rimR = wheelR.bounds.size.x * 0.5f;
+            // The wheel is tilted toward the driver, so a pivot aligned with the truck would put
+            // the grips in a plane the rim is not in, and the hands would float beside the wheel.
+            // Fit the rim's own plane from its vertices and build the pivot on that.
+            Vector3 normal = Vector3.forward;
+            Vector3 up = Vector3.up;
+            float fitR = rimR;
+            Mesh wm = wheelR.GetComponent<MeshFilter>() != null ? wheelR.GetComponent<MeshFilter>().sharedMesh : null;
+            if (wm != null)
+            {
+                Vector3[] vs = wm.vertices;
+                Transform wt = wheelR.transform;
+                Vector3 c0 = wt.TransformPoint(wm.bounds.center);
+                double sxx = 0, syy = 0, szz = 0, sxy = 0, sxz = 0, syz = 0;
+                int n = 0;
+                int step = Mathf.Max(1, vs.Length / 3000);
+                for (int i = 0; i < vs.Length; i += step)
+                {
+                    Vector3 d = wt.TransformPoint(vs[i]) - c0;
+                    sxx += d.x * d.x; syy += d.y * d.y; szz += d.z * d.z;
+                    sxy += d.x * d.y; sxz += d.x * d.z; syz += d.y * d.z;
+                    n++;
+                }
+                if (n > 8)
+                {
+                    double tr = sxx + syy + szz;
+                    Vector3 v = Vector3.forward;
+                    for (int it = 0; it < 64; it++)
+                    {
+                        Vector3 av = new Vector3(
+                            (float)((tr - sxx) * v.x - sxy * v.y - sxz * v.z),
+                            (float)(-sxy * v.x + (tr - syy) * v.y - syz * v.z),
+                            (float)(-sxz * v.x - syz * v.y + (tr - szz) * v.z));
+                        if (av.sqrMagnitude < 1e-12f) break;
+                        v = av.normalized;
+                    }
+                    Vector3 cand = v;
+                    if (Vector3.Dot(cand, camEye - c0) < 0f) cand = -cand;
+                    if (Mathf.Abs(Vector3.Dot(cand, Vector3.forward)) > 0.25f)
+                    {
+                        normal = cand;
+                        Vector3 u = Vector3.up - normal * Vector3.Dot(Vector3.up, normal);
+                        if (u.sqrMagnitude < 1e-4f) u = Vector3.right - normal * Vector3.Dot(Vector3.right, normal);
+                        up = u.normalized;
+                        float maxR = 0f;
+                        for (int i = 0; i < vs.Length; i += step)
+                        {
+                            Vector3 d = wt.TransformPoint(vs[i]) - c0;
+                            Vector3 flat = d - normal * Vector3.Dot(d, normal);
+                            maxR = Mathf.Max(maxR, flat.magnitude);
+                        }
+                        if (maxR > 0.12f) fitR = maxR;
+                    }
+                }
+            }
             GameObject pivotGo = new GameObject("SteeringWheelPivot");
             pivotGo.transform.SetParent(truckRoot.transform, true);
             pivotGo.transform.position = wc;
-            pivotGo.transform.rotation = truckRoot.transform.rotation;
+            pivotGo.transform.rotation = Quaternion.LookRotation(normal, up);
             int moved = 0;
             foreach (MeshRenderer mr in model.GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -871,9 +926,11 @@ public static class TruckBuild
                 moved++;
             }
             wheelPivot = pivotGo.transform;
-            gripL = RimGrip(pivotGo.transform, new Vector2(-0.975f, 0.16f) * rimR, "GripL");
-            gripR = RimGrip(pivotGo.transform, new Vector2(0.975f, 0.16f) * rimR, "GripR");
-            Debug.Log("TRUCKERS: wheel pivot " + wc + " radius " + rimR + " parts moved " + moved);
+            Vector3 rightW = Vector3.Cross(normal, up).normalized;
+            gripL = RimGrip(pivotGo.transform, wc - rightW * (0.97f * fitR) + up * (0.18f * fitR), "GripL");
+            gripR = RimGrip(pivotGo.transform, wc + rightW * (0.97f * fitR) + up * (0.18f * fitR), "GripR");
+            Debug.Log("TRUCKERS: wheel pivot " + wc + " radius " + fitR + " parts moved " + moved
+                + " normal " + normal + " up " + up);
         }
         else Debug.LogError("TRUCKERS: no steering wheel ring found in the cab");
 
@@ -1200,7 +1257,7 @@ public static class TruckBuild
         clusterGo.transform.SetParent(truckRoot.transform, false);
         TruckCluster3D cluster = clusterGo.AddComponent<TruckCluster3D>();
         cluster.truck = vehicle;
-        cluster.eye = anchor.transform;
+        cluster.eye = camAnchor.transform;
         // the dial numerals have to survive import: uncompressed, mipmapped, clamped
         string[] texPaths = { "Assets/Truckers/Textures/dial-speed.png", "Assets/Truckers/Textures/dial-rpm.png", "Assets/Truckers/Textures/dial-glass.png",
                               "Assets/Truckers/Textures/dial-fuel.png", "Assets/Truckers/Textures/dial-temp.png" };
