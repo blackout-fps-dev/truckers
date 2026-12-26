@@ -276,6 +276,19 @@ public static class TruckBuild
         return found;
     }
 
+    static readonly string[] FingerNames = { "HandThumb1", "HandIndex1", "HandMiddle1", "HandRing1", "HandPinky1" };
+
+    static Transform[] Fingers(Transform root, string side)
+    {
+        System.Collections.Generic.List<Transform> list = new System.Collections.Generic.List<Transform>();
+        foreach (string f in FingerNames)
+        {
+            Transform t = FindBone(root, side + f);
+            if (t != null) list.Add(t);
+        }
+        return list.ToArray();
+    }
+
     // The web upload path can hand a file back with a " (2)" suffix, so the driver is found by
     // folder and extension instead of one exact name.
     static string DriverModelPath()
@@ -695,8 +708,10 @@ public static class TruckBuild
         // own anchor half a step back and a little higher. Everything else keeps the model's eye.
         GameObject camAnchor = new GameObject("CockpitCameraAnchor");
         camAnchor.transform.SetParent(truckRoot.transform, false);
-        camAnchor.transform.localPosition = anchor.transform.localPosition + new Vector3(0f, 0.05f, -0.18f);
-        camAnchor.transform.localRotation = anchor.transform.localRotation;
+        camAnchor.transform.localPosition = anchor.transform.localPosition + new Vector3(0f, 0.02f, -0.26f);
+        // and the eye drops a little: a driver looks down at the road over the wheel, and the hands
+        // on the rim have to be in the picture or the wheel still looks like it is turning itself
+        camAnchor.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.30f, 1f), Vector3.up);
         Vector3 camEye = truckRoot.transform.TransformPoint(camAnchor.transform.localPosition);
         Debug.Log("TRUCKERS: camera eye " + camEye + " (model eye " + eye + ")");
 
@@ -863,6 +878,9 @@ public static class TruckBuild
             td.leftUpLeg = lUp; td.leftLeg = lLow; td.leftFoot = lFoot;
             td.rightUpLeg = rUp; td.rightLeg = rLow; td.rightFoot = rFoot;
             td.wheelPivot = wheelPivot; td.leftGrip = gripL; td.rightGrip = gripR;
+            td.leftFingers = Fingers(drv.transform, "LeftHand");
+            td.rightFingers = Fingers(drv.transform, "RightHand");
+            Debug.Log("TRUCKERS: driver fingers " + td.leftFingers.Length + " / " + td.rightFingers.Length);
             td.SolveNow();
             Debug.Log("TRUCKERS: driver posed, left wrist " + (lHand != null ? lHand.position.ToString() : "-")
                 + " grip " + (gripL != null ? gripL.position.ToString() : "-")
