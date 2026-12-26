@@ -640,6 +640,46 @@ public static class TruckBuild
         anchor.transform.localPosition = truckRoot.transform.InverseTransformPoint(eye);
         anchor.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.14f, 1f), Vector3.up);
 
+        // ---- a real material on the dash ----
+        // The cab lighting was flat because the model's dash material is a pale, untextured
+        // surface with nothing for the lamp to model. A dark plastic with a weave, and a little
+        // sheen, is what makes a dash read as a moulded part instead of a grey wall.
+        string grainPath = "Assets/Truckers/Textures/dash-grain.png";
+        TextureImporter gi = AssetImporter.GetAtPath(grainPath) as TextureImporter;
+        if (gi != null)
+        {
+            gi.wrapMode = TextureWrapMode.Repeat;
+            gi.mipmapEnabled = true;
+            gi.textureCompression = TextureImporterCompression.Compressed;
+            gi.maxTextureSize = 512;
+            gi.SaveAndReimport();
+        }
+        Texture2D grain = AssetDatabase.LoadAssetAtPath<Texture2D>(grainPath);
+        Material dashMat = new Material(Shader.Find("Standard"));
+        dashMat.name = "DashPlastic";
+        dashMat.color = new Color(0.115f, 0.115f, 0.12f);
+        if (grain != null)
+        {
+            dashMat.mainTexture = grain;
+            dashMat.mainTextureScale = new Vector2(4f, 4f);
+        }
+        dashMat.SetFloat("_Glossiness", 0.34f);
+        dashMat.SetFloat("_Metallic", 0f);
+        int dashParts = 0;
+        foreach (MeshRenderer mr in model.GetComponentsInChildren<MeshRenderer>(true))
+        {
+            Bounds b = mr.bounds;
+            if (b.center.z < eye.z + 0.18f) continue;
+            if (b.center.y > eye.y + 0.02f || b.center.y < eye.y - 0.85f) continue;
+            if (Mathf.Abs(b.center.x - eye.x) > 1.1f) continue;
+            if (b.size.x < 0.35f) continue;
+            Material[] mats = mr.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++) mats[i] = dashMat;
+            mr.sharedMaterials = mats;
+            dashParts++;
+        }
+        Debug.Log("TRUCKERS: dash plastic on " + dashParts + " parts, grain " + (grain != null ? "yes" : "no"));
+
         // ---- cab lighting ----
         // A flat fill light made the whole interior one even grey: nothing was darker than
         // anything else, so the dash had no overhang and the binnacle sat on top of a wall.
@@ -928,7 +968,8 @@ public static class TruckBuild
         cluster.truck = vehicle;
         cluster.eye = anchor.transform;
         // the dial numerals have to survive import: uncompressed, mipmapped, clamped
-        string[] texPaths = { "Assets/Truckers/Textures/dial-speed.png", "Assets/Truckers/Textures/dial-rpm.png", "Assets/Truckers/Textures/dial-glass.png" };
+        string[] texPaths = { "Assets/Truckers/Textures/dial-speed.png", "Assets/Truckers/Textures/dial-rpm.png", "Assets/Truckers/Textures/dial-glass.png",
+                              "Assets/Truckers/Textures/dial-fuel.png", "Assets/Truckers/Textures/dial-temp.png" };
         foreach (string tp in texPaths)
         {
             TextureImporter ti = AssetImporter.GetAtPath(tp) as TextureImporter;
@@ -947,6 +988,27 @@ public static class TruckBuild
         cluster.speedFace = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/dial-speed.png");
         cluster.rpmFace = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/dial-rpm.png");
         cluster.glassTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/dial-glass.png");
+        cluster.fuelFace = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/dial-fuel.png");
+        cluster.tempFace = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/dial-temp.png");
+        // the warning icons are plain textures with alpha: no mipmaps, no compression, so a
+        // 19 mm lamp on the device is still the shape of a handbrake and not a smudge
+        foreach (string w in new[] { "warn-hb", "warn-left", "warn-right", "warn-engine" })
+        {
+            string wp = "Assets/Truckers/Textures/" + w + ".png";
+            TextureImporter wi = AssetImporter.GetAtPath(wp) as TextureImporter;
+            if (wi == null) { Debug.Log("TRUCKERS: no importer for " + wp); continue; }
+            wi.textureCompression = TextureImporterCompression.Uncompressed;
+            wi.mipmapEnabled = false;
+            wi.alphaIsTransparency = true;
+            wi.maxTextureSize = 128;
+            wi.filterMode = FilterMode.Bilinear;
+            wi.SaveAndReimport();
+        }
+        cluster.warnHandbrake = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/warn-hb.png");
+        cluster.warnLeft = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/warn-left.png");
+        cluster.warnRight = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/warn-right.png");
+        cluster.warnEngine = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Truckers/Textures/warn-engine.png");
+        if (cluster.fuelFace == null) Debug.Log("TRUCKERS: dial-fuel.png did not load");
         if (cluster.speedFace == null) Debug.Log("TRUCKERS: dial-speed.png did not load");
         cluster.Build();
 
