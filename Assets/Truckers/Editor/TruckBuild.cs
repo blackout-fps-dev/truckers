@@ -549,6 +549,56 @@ public static class TruckBuild
         postsMesh.RecalculateBounds();
         MeshObject("GuardrailPosts", postsMesh, Mat("Post", new Color(0.72f, 0.72f, 0.70f), 0.4f, 0.6f), world.transform);
 
+        // ---- roadside trees ----
+        // Photo leaves on crossed cards over a bark trunk: the cluster texture is cut out with
+        // alpha, so a tree costs a few hundred triangles instead of a few million.
+        string leafPath = "Assets/Truckers/Textures/leaf-cluster.png";
+        TextureImporter li = AssetImporter.GetAtPath(leafPath) as TextureImporter;
+        if (li != null)
+        {
+            li.alphaIsTransparency = true;
+            li.mipmapEnabled = true;
+            li.maxTextureSize = 512;
+            li.wrapMode = TextureWrapMode.Clamp;
+            li.SaveAndReimport();
+        }
+        Texture2D leafTex = AssetDatabase.LoadAssetAtPath<Texture2D>(leafPath);
+        Material leafMat = new Material(Shader.Find("Standard"));
+        leafMat.name = "LeafCluster";
+        leafMat.color = new Color(0.80f, 0.88f, 0.70f);
+        leafMat.SetFloat("_Glossiness", 0.18f);
+        leafMat.SetFloat("_Metallic", 0f);
+        if (leafTex != null) leafMat.mainTexture = leafTex;
+        leafMat.SetFloat("_Cutoff", 0.42f);
+        leafMat.SetOverrideTag("RenderType", "TransparentCutout");
+        leafMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
+        leafMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
+        leafMat.SetInt("_ZWrite", 1);
+        leafMat.EnableKeyword("_ALPHATEST_ON");
+        leafMat.DisableKeyword("_ALPHABLEND_ON");
+        leafMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        leafMat.renderQueue = 2450;
+
+        string barkPath = "Assets/Truckers/Textures/bark.png";
+        TextureImporter bi = AssetImporter.GetAtPath(barkPath) as TextureImporter;
+        if (bi != null)
+        {
+            bi.wrapMode = TextureWrapMode.Repeat;
+            bi.mipmapEnabled = true;
+            bi.maxTextureSize = 512;
+            bi.SaveAndReimport();
+        }
+        Texture2D barkTex = AssetDatabase.LoadAssetAtPath<Texture2D>(barkPath);
+        Material barkMat = new Material(Shader.Find("Standard"));
+        barkMat.name = "Bark";
+        barkMat.color = new Color(0.55f, 0.48f, 0.40f);
+        barkMat.SetFloat("_Glossiness", 0.12f);
+        barkMat.SetFloat("_Metallic", 0f);
+        if (barkTex != null) barkMat.mainTexture = barkTex;
+        TruckTrees.Build(world, leafMat, barkMat, RoadCenter, -60f, 1400f, 150, 5.6f, 7717);
+        Debug.Log("TRUCKERS: trees " + (leafTex != null ? "leaf ok" : "leaf MISSING")
+            + " " + (barkTex != null ? "bark ok" : "bark MISSING"));
+
         // low dunes far from the road
         Material duneMat = Mat("Dune", new Color(0.80f, 0.70f, 0.52f), 0.05f, 0f);
         float closestDune = 1e9f;
