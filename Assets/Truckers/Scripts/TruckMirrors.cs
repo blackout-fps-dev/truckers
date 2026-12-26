@@ -11,7 +11,7 @@ public class TruckMirrors : MonoBehaviour
 {
     public Transform eye;                 // the cockpit anchor
     public TruckCameraRig rig;
-    public int everyFrames = 3;
+    public int everyFrames = 6;
 
     Camera interiorCam, leftCam, rightCam;
     Transform root;
@@ -37,6 +37,10 @@ public class TruckMirrors : MonoBehaviour
         // reflected the cab's own back wall and read as a black rectangle over the windscreen.
         Exterior("left", -1f, 22f);
         Exterior("right", 1f, 22f);
+
+        // a primitive carries a collider, and a collider hanging in front of the cab shows up in
+        // the ground raycast: nothing under the mirrors may collide with anything
+        foreach (Collider c in root.GetComponentsInChildren<Collider>(true)) Kill(c);
 
         Debug.Log("TRUCKERS: mirrors built: the two door heads");
     }
@@ -107,9 +111,32 @@ public class TruckMirrors : MonoBehaviour
         br.sharedMaterial = bm;
     }
 
+    // A RenderTexture made in the editor is not an asset, so the camera's target and the plate's
+    // texture are both null once the scene is saved and loaded again: the mirror came out as a
+    // black rectangle. Rebuild the texture pair wherever it is needed, in the stills pass and on
+    // the device alike.
+    void EnsureTextures()
+    {
+        for (int i = 0; i < plateCount; i++)
+        {
+            Camera c = plateCams[i];
+            if (c == null) continue;
+            if (c.targetTexture == null)
+            {
+                RenderTexture rt = new RenderTexture(160, 224, 16);
+                rt.name = c.name + "RT";
+                rt.filterMode = FilterMode.Bilinear;
+                c.targetTexture = rt;
+            }
+            Material m = plateMats[i];
+            if (m != null && m.mainTexture != c.targetTexture) m.SetTexture("_MainTex", c.targetTexture);
+        }
+    }
+
     // the stills pass never runs Update, so it asks for one render per camera before it captures
     public void RenderOnce()
     {
+        EnsureTextures();
         if (leftCam != null) leftCam.Render();
         if (rightCam != null) rightCam.Render();
     }
@@ -117,12 +144,7 @@ public class TruckMirrors : MonoBehaviour
     void Update()
     {
         if (leftCam == null) return;
-        for (int i = 0; i < plateCount; i++)
-        {
-            if (plateMats[i] == null || plateCams[i] == null) continue;
-            if (plateMats[i].mainTexture == null && plateCams[i].targetTexture != null)
-                plateMats[i].SetTexture("_MainTex", plateCams[i].targetTexture);
-        }
+        EnsureTextures();
         bool cab = rig == null || rig.inCockpit;
         bool frame = cab && (Time.frameCount % Mathf.Max(1, everyFrames) == 0);
         leftCam.enabled = frame;
