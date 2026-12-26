@@ -268,7 +268,7 @@ public class TruckCluster3D : MonoBehaviour
         tripMat.name = "ClusterTrip";
         if (tripMat.HasProperty("_MainTex")) tripMat.SetTexture("_MainTex", tripTex);
         tripMat.color = Color.white;
-        Quad(root, "trip", centre, size, tripMat, 0f, NeedleZ + 0.001f);
+        Quad(root, "trip", centre, size, tripMat, 0f, NeedleZ + 0.001f, true);
     }
 
     // 5x5 block glyphs for the two unit letters the trip display needs
@@ -455,26 +455,28 @@ public class TruckCluster3D : MonoBehaviour
 
     // a two-sided quad: the winding cannot hide it, which is what happened to every canvas
     // attempt and would happen to a one-sided primitive too
-    static Mesh QuadMesh(float w, float h)
+    static Mesh QuadMesh(float w, float h, bool flipU = false)
     {
         Mesh m = new Mesh();
         float x = w * 0.5f, y = h * 0.5f;
         m.vertices = new Vector3[] { new Vector3(-x, -y, 0f), new Vector3(x, -y, 0f), new Vector3(x, y, 0f), new Vector3(-x, y, 0f) };
-        // u runs with local +X: the lamp icons come out the right way round on a plain quad, so a
-        // texture that carries writing only has to worry about the row order, not the column one.
-        m.uv = new Vector2[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
+        // u runs with local +X, and the cluster's +X is the driver's left: a texture that carries
+        // writing comes out mirrored on screen (the trip meter read "m01" for ten metres), so a
+        // quad with writing flips u. The lamp icons are symmetric and keep the plain mapping.
+        float u0 = flipU ? 1f : 0f, u1 = flipU ? 0f : 1f;
+        m.uv = new Vector2[] { new Vector2(u0, 0f), new Vector2(u1, 0f), new Vector2(u1, 1f), new Vector2(u0, 1f) };
         m.triangles = new int[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
         m.RecalculateNormals();
         return m;
     }
 
-    GameObject Quad(Transform parent, string name, Vector2 centre, Vector2 size, Material mat, float angleDeg, float z)
+    GameObject Quad(Transform parent, string name, Vector2 centre, Vector2 size, Material mat, float angleDeg, float z, bool flipU = false)
     {
         GameObject q = new GameObject(name);
         q.transform.SetParent(parent, false);
         q.transform.localPosition = new Vector3(centre.x, centre.y, z);
         q.transform.localRotation = Quaternion.Euler(0f, 0f, angleDeg);
-        q.AddComponent<MeshFilter>().sharedMesh = QuadMesh(size.x, size.y);
+        q.AddComponent<MeshFilter>().sharedMesh = QuadMesh(size.x, size.y, flipU);
         MeshRenderer mr = q.AddComponent<MeshRenderer>();
         mr.sharedMaterial = mat;
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
