@@ -11,7 +11,10 @@ public class TruckHud : MonoBehaviour
     public TruckVehicle truck;
     public TruckCameraRig cameraRig;
     public TruckAudio audioRig;
-    public Sprite roundSprite;
+    public Sprite roundSprite;   // plain white disc, kept for anything that wants a tint
+    public Sprite glassSprite;   // the disc colours are baked in, because the Image tint did
+    public Sprite gasSprite;     // not survive to the device in build 57 and every button came
+    public Sprite brakeSprite;   // out white
 
     TouchButton leftBtn, rightBtn, gasBtn, brakeBtn, handbrakeBtn;
     Button cameraBtn, engineBtn;
@@ -24,17 +27,18 @@ public class TruckHud : MonoBehaviour
         return f;
     }
 
-    RectTransform Round(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color col)
+    RectTransform Round(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Sprite sprite)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent, false);
         Image img = go.AddComponent<Image>();
-        if (roundSprite != null)
+        Sprite sp = sprite != null ? sprite : roundSprite;
+        if (sp != null)
         {
-            img.sprite = roundSprite;
+            img.sprite = sp;
             img.type = Image.Type.Simple;
         }
-        img.color = col;
+        img.color = Color.white;
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.anchorMin = rt.anchorMax = anchor;
         rt.pivot = new Vector2(0.5f, 0.5f);
@@ -69,22 +73,22 @@ public class TruckHud : MonoBehaviour
     }
 
     TouchButton Touch(Transform parent, string name, string caption, Vector2 anchor, Vector2 pos,
-                      Vector2 size, Color col, int fontSize, Color pressed)
+                      Vector2 size, Sprite sprite, int fontSize, Color pressed)
     {
-        RectTransform rt = Round(parent, name, anchor, pos, size, col);
+        RectTransform rt = Round(parent, name, anchor, pos, size, sprite);
         TouchButton b = rt.gameObject.AddComponent<TouchButton>();
         b.image = rt.GetComponent<Image>();
         b.image.raycastTarget = true;
-        b.normalColor = col;
+        b.normalColor = Color.white;
         b.pressedColor = pressed;
         Caption(rt, caption, fontSize, FontStyle.Bold);
         return b;
     }
 
     Button Click(Transform parent, string name, string caption, Vector2 anchor, Vector2 pos,
-                 Vector2 size, Color col, int fontSize)
+                 Vector2 size, Sprite sprite, int fontSize)
     {
-        RectTransform rt = Round(parent, name, anchor, pos, size, col);
+        RectTransform rt = Round(parent, name, anchor, pos, size, sprite);
         Button b = rt.gameObject.AddComponent<Button>();
         Image img = rt.GetComponent<Image>();
         img.raycastTarget = true;
@@ -118,36 +122,33 @@ public class TruckHud : MonoBehaviour
         canvasGo.AddComponent<GraphicRaycaster>();
         Transform root = canvasGo.transform;
 
-        Color glass = new Color(0.04f, 0.05f, 0.07f, 0.42f);
-        Color glassPressed = new Color(0.30f, 0.42f, 0.55f, 0.62f);
-        Color gasCol = new Color(0.10f, 0.42f, 0.20f, 0.50f);
-        Color gasPressed = new Color(0.22f, 0.70f, 0.35f, 0.70f);
-        Color brakeCol = new Color(0.42f, 0.10f, 0.10f, 0.50f);
-        Color brakePressed = new Color(0.78f, 0.20f, 0.18f, 0.70f);
+        Color glassPressed = new Color(1.35f, 1.4f, 1.5f, 1f);
+        Color gasPressed = new Color(1.5f, 1.7f, 1.5f, 1f);
+        Color brakePressed = new Color(1.6f, 1.3f, 1.3f, 1f);
 
         // steering, bottom left: two round buttons a thumb can hold
         leftBtn = Touch(root, "steerLeft", "\u25C0", new Vector2(0f, 0f), new Vector2(112f, 112f),
-                        new Vector2(132f, 132f), glass, 52, glassPressed);
+                        new Vector2(132f, 132f), glassSprite, 52, glassPressed);
         rightBtn = Touch(root, "steerRight", "\u25B6", new Vector2(0f, 0f), new Vector2(258f, 112f),
-                         new Vector2(132f, 132f), glass, 52, glassPressed);
+                         new Vector2(132f, 132f), glassSprite, 52, glassPressed);
 
         // throttle and brake, bottom right, the way a truck game puts them
         gasBtn = Touch(root, "gas", "GAS", new Vector2(1f, 0f), new Vector2(-118f, 122f),
-                       new Vector2(168f, 168f), gasCol, 40, gasPressed);
+                       new Vector2(168f, 168f), gasSprite, 40, gasPressed);
         brakeBtn = Touch(root, "brake", "BRAKE", new Vector2(1f, 0f), new Vector2(-300f, 106f),
-                         new Vector2(132f, 132f), brakeCol, 28, brakePressed);
+                         new Vector2(132f, 132f), brakeSprite, 28, brakePressed);
         handbrakeBtn = Touch(root, "handbrake", "P", new Vector2(1f, 0f), new Vector2(-300f, 250f),
-                             new Vector2(96f, 96f), glass, 40, glassPressed);
+                             new Vector2(96f, 96f), glassSprite, 40, glassPressed);
 
         // the ignition and the camera switch, top right
         engineBtn = Click(root, "engine", "ENGINE", new Vector2(1f, 1f), new Vector2(-84f, -70f),
-                          new Vector2(132f, 132f), glass, 24);
+                          new Vector2(132f, 132f), glassSprite, 24);
         cameraBtn = Click(root, "camera", "CAM", new Vector2(1f, 1f), new Vector2(-224f, -70f),
-                          new Vector2(104f, 104f), glass, 26);
+                          new Vector2(104f, 104f), glassSprite, 26);
 
         // gear readout, bottom centre: a badge, not a button
         RectTransform gearRt = Round(root, "gear", new Vector2(0.5f, 0f), new Vector2(0f, 96f),
-                                     new Vector2(104f, 104f), glass);
+                                     new Vector2(104f, 104f), glassSprite);
         gearLabel = Caption(gearRt, "N", 46, FontStyle.Bold);
 
         // speed, top left, no box: a number and its unit

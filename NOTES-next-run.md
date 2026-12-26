@@ -280,3 +280,12 @@ grey empty squares with English letters. What he asked for, and what this does:
 
 The HUD is a ScreenSpaceOverlay canvas, which never renders into a RenderTexture, so no editor
 still shows it. The UI can only be judged from a device screenshot.
+
+## build 58: the buttons came out white, so the colour is in the sprite now
+
+Build 57's layout was right and every button rendered white: `TouchButton.Awake` set
+`image.color = normalColor` with the old default (white 0.28) before the HUD could assign its
+own colour, and the Button controls never showed their tint either. Rather than fight the tint
+path, the disc colours are baked into their own sprites now (`ui-glass.png` dark, `ui-gas.png`
+green, `ui-brake.png` red), the Images are explicitly white, and a press also scales the button
+to 0.94 so the feedback does not depend on the shader at all.

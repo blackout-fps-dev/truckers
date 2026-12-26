@@ -1005,6 +1005,24 @@ public static class TruckBuild
         }
         Sprite roundSprite = AssetDatabase.LoadAssetAtPath<Sprite>(uiTex);
         if (roundSprite == null) Debug.Log("TRUCKERS: ui-circle.png did not load as a sprite");
+        // the button colours are baked into their own discs: a tinted Image came out white on
+        // the device in build 57, and a baked disc cannot be lost
+        foreach (string sp in new[] { "Assets/Truckers/Textures/ui-glass.png", "Assets/Truckers/Textures/ui-gas.png", "Assets/Truckers/Textures/ui-brake.png" })
+        {
+            TextureImporter spi = AssetImporter.GetAtPath(sp) as TextureImporter;
+            if (spi == null) { Debug.Log("TRUCKERS: no importer for " + sp); continue; }
+            TextureImporterSettings sps = new TextureImporterSettings();
+            spi.ReadTextureSettings(sps);
+            sps.textureType = TextureImporterType.Sprite;
+            sps.spriteMode = 1;
+            sps.alphaIsTransparency = true;
+            sps.mipmapEnabled = false;
+            sps.filterMode = FilterMode.Bilinear;
+            spi.SetTextureSettings(sps);
+            spi.textureCompression = TextureImporterCompression.Uncompressed;
+            spi.maxTextureSize = 256;
+            spi.SaveAndReimport();
+        }
 
         GameObject hudGo = new GameObject("Hud");
         TruckHud hud = hudGo.AddComponent<TruckHud>();
@@ -1012,6 +1030,10 @@ public static class TruckBuild
         hud.cameraRig = camRig;
         hud.audioRig = audioRig;
         hud.roundSprite = roundSprite;
+        hud.glassSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Truckers/Textures/ui-glass.png");
+        hud.gasSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Truckers/Textures/ui-gas.png");
+        hud.brakeSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Truckers/Textures/ui-brake.png");
+        if (hud.glassSprite == null) Debug.Log("TRUCKERS: ui-glass.png did not load as a sprite");
 
         GameObject statsGo = new GameObject("Stats");
         TruckStats stats = statsGo.AddComponent<TruckStats>();
