@@ -78,18 +78,18 @@ public class TruckCluster3D : MonoBehaviour
         rpmNeedle = Dial("rpm", new Vector2(-width * 0.21f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
 
         // fuel and temperature, the two small dials either side of the binnacle
-        float sr = height * 0.125f;
-        fuelNeedle = SmallDial("fuel", new Vector2(-width * 0.395f, -height * 0.30f), sr, fuelFace, Mat("FuelNeedle", new Color(0.95f, 0.96f, 0.98f)));
-        tempNeedle = SmallDial("temp", new Vector2(width * 0.395f, -height * 0.30f), sr, tempFace, Mat("TempNeedle", new Color(0.95f, 0.96f, 0.98f)));
+        float sr = height * 0.115f;
+        fuelNeedle = SmallDial("fuel", new Vector2(-width * 0.40f, -height * 0.17f), sr, fuelFace, Mat("FuelNeedle", new Color(0.95f, 0.96f, 0.98f)));
+        tempNeedle = SmallDial("temp", new Vector2(width * 0.40f, -height * 0.17f), sr, tempFace, Mat("TempNeedle", new Color(0.95f, 0.96f, 0.98f)));
 
-        // ---- the warning lamps, in a row under the dials ----
-        Lamp(0, warnHandbrake, new Vector2(-0.036f, -height * 0.435f), new Color(1f, 0.25f, 0.2f));
-        Lamp(1, warnLeft, new Vector2(-0.012f, -height * 0.435f), new Color(0.3f, 1f, 0.45f));
-        Lamp(2, warnRight, new Vector2(0.012f, -height * 0.435f), new Color(0.3f, 1f, 0.45f));
-        Lamp(3, warnEngine, new Vector2(0.036f, -height * 0.435f), new Color(1f, 0.72f, 0.15f));
-
-        // ---- the trip display, a small LCD above the dials ----
-        TripDisplay(new Vector2(0f, height * 0.40f), new Vector2(0.150f, 0.042f));
+        // ---- the top strip: the trip display on the left, the warning lamps on the right ----
+        // they sit up here because the steering wheel's hub covers the bottom centre of the
+        // binnacle, and a warning lamp nobody can see is not a warning lamp
+        TripDisplay(new Vector2(-width * 0.155f, height * 0.395f), new Vector2(0.125f, 0.040f));
+        Lamp(0, warnHandbrake, new Vector2(width * 0.135f, height * 0.395f), new Color(1f, 0.25f, 0.2f));
+        Lamp(1, warnLeft, new Vector2(width * 0.195f, height * 0.395f), new Color(0.3f, 1f, 0.45f));
+        Lamp(2, warnRight, new Vector2(width * 0.255f, height * 0.395f), new Color(0.3f, 1f, 0.45f));
+        Lamp(3, warnEngine, new Vector2(width * 0.315f, height * 0.395f), new Color(1f, 0.72f, 0.15f));
 
         // ---- the glass ----
         if (glassMat != null) Plate("glass", new Vector2(width * 0.455f, height * 0.45f), glassMat, GlassZ);
@@ -255,7 +255,7 @@ public class TruckCluster3D : MonoBehaviour
 
     void TripDisplay(Vector2 centre, Vector2 size)
     {
-        tripTex = new Texture2D(64, 32, TextureFormat.RGBA32, false);
+        tripTex = new Texture2D(96, 32, TextureFormat.RGBA32, false);
         tripTex.filterMode = FilterMode.Point;
         tripTex.wrapMode = TextureWrapMode.Clamp;
         DrawTrip("0.0");
@@ -277,7 +277,7 @@ public class TruckCluster3D : MonoBehaviour
     void EnsureTrip()
     {
         if (tripTex != null || tripMat == null) return;
-        tripTex = new Texture2D(64, 32, TextureFormat.RGBA32, false);
+        tripTex = new Texture2D(96, 32, TextureFormat.RGBA32, false);
         tripTex.filterMode = FilterMode.Point;
         tripTex.wrapMode = TextureWrapMode.Clamp;
         if (tripMat.HasProperty("_MainTex")) tripMat.SetTexture("_MainTex", tripTex);
@@ -294,7 +294,7 @@ public class TruckCluster3D : MonoBehaviour
         Color32 on = new Color32(255, 176, 70, 255);
         Color32 off = new Color32(26, 18, 10, 255);
         for (int i = 0; i < px.Length; i++) px[i] = off;
-        int cell = 15, gap = 4, x0 = 5;
+        int cell = 20, gap = 5, x0 = 6;
         for (int c = 0; c < text.Length; c++)
         {
             char ch = text[c];

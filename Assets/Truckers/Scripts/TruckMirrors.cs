@@ -31,10 +31,10 @@ public class TruckMirrors : MonoBehaviour
         root = go.transform;
 
         // ---- the interior mirror, hung from the top of the screen ----
-        Vector3 ip = eye.position + eye.up * 0.185f + eye.forward * 0.52f;
+        Vector3 ip = eye.position + eye.up * 0.175f + eye.forward * 0.62f;
         Quaternion facing = eye.rotation * Quaternion.Euler(0f, 180f, 0f);
         interiorCam = MirrorCamera("interiorMirrorCam", ip + facing * new Vector3(0f, 0f, 0.012f), facing, 52f, 320, 160, 0.02f, 60f);
-        Plate("interiorMirror", ip, facing, new Vector2(0.235f, 0.062f), 1.6f, interiorCam);
+        Plate("interiorMirror", ip, facing, new Vector2(0.200f, 0.055f), 1.6f, interiorCam);
 
         // ---- the two outside mirror heads, on the doors, angled back at the driver ----
         Exterior("left", -1f, 0.42f, 22f);
@@ -107,6 +107,14 @@ public class TruckMirrors : MonoBehaviour
         bm.color = new Color(0.05f, 0.05f, 0.055f);
         bm.SetFloat("_Glossiness", 0.2f);
         br.sharedMaterial = bm;
+    }
+
+    // the stills pass never runs Update, so it asks for one render per camera before it captures
+    public void RenderOnce()
+    {
+        if (interiorCam != null) interiorCam.Render();
+        if (leftCam != null) leftCam.Render();
+        if (rightCam != null) rightCam.Render();
     }
 
     void Update()
