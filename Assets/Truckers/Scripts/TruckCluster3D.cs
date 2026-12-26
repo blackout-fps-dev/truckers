@@ -77,21 +77,11 @@ public class TruckCluster3D : MonoBehaviour
         speedNeedle = Dial("speed", new Vector2(width * 0.21f, -height * 0.03f), r, faceSpeedMat, needleMat);
         rpmNeedle = Dial("rpm", new Vector2(-width * 0.21f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
 
-        // fuel and temperature. They used to sit either side of the binnacle, which put them
-        // behind the wheel rim on one side and inside the dash on the other, so nobody could see
-        // them. A pod on the dash to the driver's right is where a truck puts them anyway, and it
-        // is clear of the rim: pushed forward of the dash face so it is not buried in it.
-        float sr = height * 0.13f;
-        float podZ = FaceZ + 0.045f;
-        // side by side on the dash face to the driver's right of the binnacle: past the steering
-        // rim, and below the dash top edge so they sit on the panel instead of floating over the
-        // road. At -0.335 width they were behind the rim; stacked, the lower one was hidden.
-        Vector2 podA = new Vector2(-width * 0.78f, -height * 0.18f);
-        Vector2 podB = new Vector2(-width * 1.05f, -height * 0.18f);
-        Disc(root, "auxPodBackA", podA, sr * 1.25f, panelMat, podZ - 0.004f);
-        Disc(root, "auxPodBackB", podB, sr * 1.25f, panelMat, podZ - 0.004f);
-        fuelNeedle = SmallDial("fuel", podA, sr, fuelFace, Mat("FuelNeedle", new Color(0.95f, 0.96f, 0.98f)), podZ);
-        tempNeedle = SmallDial("temp", podB, sr, tempFace, Mat("TempNeedle", new Color(0.95f, 0.96f, 0.98f)), podZ);
+        // fuel and temperature gauges: pulled out of the cluster. Three placements (inside the
+        // binnacle, stacked on the dash face, side by side to the driver's right) all ended up
+        // behind the steering rim or buried in the dash, and the last one left a stray disc
+        // poking over the rim. A clean cab beats a gauge nobody can read, so they are out of the
+        // build until there is room for a proper pod. The dial code is still in SmallDial().
 
         // ---- the top strip: the trip display on the left, the warning lamps on the right ----
         // they sit up here because the steering wheel's hub covers the bottom centre of the
