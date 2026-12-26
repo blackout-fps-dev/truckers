@@ -966,7 +966,9 @@ public static class TruckBuild
 
             if (hips != null)
             {
-                Vector3 seat = new Vector3(camEye.x, camEye.y - 0.60f, camEye.z - 0.12f);
+                // The Vanguard rig is bulkier than the model this offset was tuned on: sit him a
+                // hand further back and lower, or his chest fills the driver's own view.
+                Vector3 seat = new Vector3(camEye.x, camEye.y - 0.66f, camEye.z - 0.24f);
                 drv.transform.position += seat - hips.position;
                 Debug.Log("TRUCKERS: driver hips " + hips.position + " seat " + seat
                     + " height " + AllBounds(drv).size.y);
