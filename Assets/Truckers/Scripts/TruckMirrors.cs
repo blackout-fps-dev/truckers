@@ -30,26 +30,24 @@ public class TruckMirrors : MonoBehaviour
         go.transform.SetParent(transform, false);
         root = go.transform;
 
-        // ---- the interior mirror, hung from the top of the screen ----
-        Vector3 ip = eye.position + eye.up * 0.175f + eye.forward * 0.62f;
-        Quaternion facing = eye.rotation * Quaternion.Euler(0f, 180f, 0f);
-        interiorCam = MirrorCamera("interiorMirrorCam", ip + facing * new Vector3(0f, 0f, 0.012f), facing, 52f, 320, 160, 0.02f, 60f);
-        Plate("interiorMirror", ip, facing, new Vector2(0.200f, 0.055f), 1.6f, interiorCam);
+        // ---- the two outside mirror heads, out on the doors and forward of the A-pillar ----
+        // at 0.95 m out and 1.55 m forward they sit about 31 degrees off the line of sight, which
+        // is inside a 68 degree lens: a mirror the driver cannot see in the cab view is no use.
+        // There is no interior mirror: a tractor unit has no rear window, so it only ever
+        // reflected the cab's own back wall and read as a black rectangle over the windscreen.
+        Exterior("left", -1f, 22f);
+        Exterior("right", 1f, 22f);
 
-        // ---- the two outside mirror heads, on the doors, angled back at the driver ----
-        Exterior("left", -1f, 0.42f, 22f);
-        Exterior("right", 1f, 0.42f, 22f);
-
-        Debug.Log("TRUCKERS: mirrors built at " + ip + " (interior) and the two door heads");
+        Debug.Log("TRUCKERS: mirrors built: the two door heads");
     }
 
-    void Exterior(string side, float sign, float outMeters, float yawDeg)
+    void Exterior(string side, float sign, float yawDeg)
     {
-        // out past the door, a little below the eye, forward of the A-pillar
-        Vector3 p = eye.position + eye.right * (sign * (outMeters + 0.42f)) - eye.up * 0.10f + eye.forward * 0.30f;
+        // out past the door, level with the eye, well forward of the A-pillar
+        Vector3 p = eye.position + eye.right * (sign * 0.95f) - eye.up * 0.05f + eye.forward * 1.55f;
         Quaternion facing = eye.rotation * Quaternion.Euler(0f, 180f - sign * yawDeg, 0f);
-        Camera c = MirrorCamera(side + "MirrorCam", p + facing * new Vector3(0f, 0f, 0.010f), facing, 46f, 160, 224, 0.05f, 40f);
-        Plate(side + "Mirror", p, facing, new Vector2(0.10f, 0.155f), 1.2f, c);
+        Camera c = MirrorCamera(side + "MirrorCam", p + facing * new Vector3(0f, 0f, 0.010f), facing, 52f, 160, 224, 0.05f, 60f);
+        Plate(side + "Mirror", p, facing, new Vector2(0.13f, 0.19f), 1.2f, c);
         if (side == "left") leftCam = c; else rightCam = c;
     }
 
@@ -112,14 +110,13 @@ public class TruckMirrors : MonoBehaviour
     // the stills pass never runs Update, so it asks for one render per camera before it captures
     public void RenderOnce()
     {
-        if (interiorCam != null) interiorCam.Render();
         if (leftCam != null) leftCam.Render();
         if (rightCam != null) rightCam.Render();
     }
 
     void Update()
     {
-        if (interiorCam == null) return;
+        if (leftCam == null) return;
         for (int i = 0; i < plateCount; i++)
         {
             if (plateMats[i] == null || plateCams[i] == null) continue;
@@ -128,8 +125,7 @@ public class TruckMirrors : MonoBehaviour
         }
         bool cab = rig == null || rig.inCockpit;
         bool frame = cab && (Time.frameCount % Mathf.Max(1, everyFrames) == 0);
-        interiorCam.enabled = frame;
-        if (leftCam != null) leftCam.enabled = frame;
+        leftCam.enabled = frame;
         if (rightCam != null) rightCam.enabled = frame;
 
     }
