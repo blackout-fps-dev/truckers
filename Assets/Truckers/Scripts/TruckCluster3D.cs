@@ -13,12 +13,20 @@ public class TruckCluster3D : MonoBehaviour
 
     public float reach = 0.565f;      // metres in front of the driver's eye
     public float drop = 0.196f;      // metres below the eye: seen through the top of the wheel
-    public float width = 0.345f;      // real cluster width
-    public float height = 0.20f;
+    public float width = 0.36f;       // real cluster width
+    public float height = 0.21f;
 
     public Texture2D speedFace;      // printed dial faces, made by the build script
     public Texture2D rpmFace;
+    public Texture2D fuelFace;       // the two small dials a truck dash carries
+    public Texture2D tempFace;
     public Texture2D glassTex;
+
+    // warning lamps: white-on-transparent icons, tinted per lamp by their state
+    public Texture2D warnHandbrake;
+    public Texture2D warnLeft;
+    public Texture2D warnRight;
+    public Texture2D warnEngine;
 
     // layers, in metres toward the driver from the panel face
     const float FaceZ = 0.002f;
@@ -27,8 +35,13 @@ public class TruckCluster3D : MonoBehaviour
     const float NeedleZ = 0.007f;
     const float GlassZ = 0.012f;
 
-    Transform root, speedNeedle, rpmNeedle;
+    Transform root, speedNeedle, rpmNeedle, fuelNeedle, tempNeedle;
     Material panelMat, faceSpeedMat, faceRpmMat, bezelMat, needleMat, rpmNeedleMat, glassMat;
+    Material[] lampMats = new Material[4];
+    Material tripMat;
+    Texture2D tripTex;
+    string tripShown = "";
+    float blink;
 
     void Start() { Build(); }
 
@@ -59,10 +72,24 @@ public class TruckCluster3D : MonoBehaviour
         Housing();
 
         // ---- the dials ----
-        float r = height * 0.385f;
+        float r = height * 0.34f;
         // the cluster's +X is the driver's left, so the speedo goes at +X
-        speedNeedle = Dial("speed", new Vector2(width * 0.225f, -height * 0.03f), r, faceSpeedMat, needleMat);
-        rpmNeedle = Dial("rpm", new Vector2(-width * 0.225f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
+        speedNeedle = Dial("speed", new Vector2(width * 0.21f, -height * 0.03f), r, faceSpeedMat, needleMat);
+        rpmNeedle = Dial("rpm", new Vector2(-width * 0.21f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
+
+        // fuel and temperature, the two small dials either side of the binnacle
+        float sr = height * 0.125f;
+        fuelNeedle = SmallDial("fuel", new Vector2(-width * 0.395f, -height * 0.30f), sr, fuelFace, Mat("FuelNeedle", new Color(0.95f, 0.96f, 0.98f)));
+        tempNeedle = SmallDial("temp", new Vector2(width * 0.395f, -height * 0.30f), sr, tempFace, Mat("TempNeedle", new Color(0.95f, 0.96f, 0.98f)));
+
+        // ---- the warning lamps, in a row under the dials ----
+        Lamp(0, warnHandbrake, new Vector2(-0.036f, -height * 0.435f), new Color(1f, 0.25f, 0.2f));
+        Lamp(1, warnLeft, new Vector2(-0.012f, -height * 0.435f), new Color(0.3f, 1f, 0.45f));
+        Lamp(2, warnRight, new Vector2(0.012f, -height * 0.435f), new Color(0.3f, 1f, 0.45f));
+        Lamp(3, warnEngine, new Vector2(0.036f, -height * 0.435f), new Color(1f, 0.72f, 0.15f));
+
+        // ---- the trip display, a small LCD above the dials ----
+        TripDisplay(new Vector2(0f, height * 0.40f), new Vector2(0.132f, 0.030f));
 
         // ---- the glass ----
         if (glassMat != null) Plate("glass", new Vector2(width * 0.455f, height * 0.45f), glassMat, GlassZ);
@@ -199,6 +226,113 @@ public class TruckCluster3D : MonoBehaviour
         m.triangles = tris;
         m.RecalculateNormals();
         MakeMesh("housing", root, m, Mat("ClusterHousing", new Color(0.085f, 0.087f, 0.095f)), 0f);
+    }
+
+    Transform SmallDial(string name, Vector2 centre, float radius, Texture2D face, Material needleMat)
+    {
+        Disc(root, name + "Face", centre, radius, TexMat("Cluster" + name + "Face", face), FaceZ);
+        Ring(root, name + "Bezel", centre, radius * 1.04f, radius * 1.18f, bezelMat, BezelZ);
+        Disc(root, name + "Hub", centre, radius * 0.12f, Mat("ClusterHub", new Color(0.12f, 0.12f, 0.13f)), TickZ);
+        GameObject pivot = new GameObject(name + "Pivot");
+        pivot.transform.SetParent(root, false);
+        pivot.transform.localPosition = new Vector3(centre.x, centre.y, NeedleZ);
+        pivot.transform.localRotation = Quaternion.Euler(0f, 0f, -135f);
+        GameObject n = Quad(pivot.transform, name + "Needle", Vector2.zero,
+            new Vector2(radius * 0.09f, radius * 0.82f), needleMat, 0f, 0f);
+        n.transform.localPosition = new Vector3(0f, radius * 0.32f, 0f);
+        return pivot.transform;
+    }
+
+    void Lamp(int index, Texture2D icon, Vector2 centre, Color lit)
+    {
+        Material m = new Material(Shader.Find("Unlit/Transparent") ?? Shader.Find("Unlit/Texture"));
+        m.name = "ClusterLamp" + index;
+        if (icon != null && m.HasProperty("_MainTex")) m.SetTexture("_MainTex", icon);
+        m.color = new Color(lit.r * 0.18f, lit.g * 0.18f, lit.b * 0.18f, 0.85f);
+        lampMats[index] = m;
+        Quad(root, "lamp" + index, centre, new Vector2(0.019f, 0.019f), m, 0f, NeedleZ + 0.001f);
+    }
+
+    void TripDisplay(Vector2 centre, Vector2 size)
+    {
+        tripTex = new Texture2D(96, 24, TextureFormat.RGBA32, false);
+        tripTex.filterMode = FilterMode.Point;
+        tripTex.wrapMode = TextureWrapMode.Clamp;
+        DrawTrip("0.0");
+        tripMat = new Material(Shader.Find("Unlit/Transparent") ?? Shader.Find("Unlit/Texture"));
+        tripMat.name = "ClusterTrip";
+        if (tripMat.HasProperty("_MainTex")) tripMat.SetTexture("_MainTex", tripTex);
+        tripMat.color = Color.white;
+        Quad(root, "trip", centre, size, tripMat, 0f, NeedleZ + 0.001f);
+    }
+
+    // a seven-segment renderer, because a world-space canvas never rendered in this project
+    static readonly int[] SegBits =
+    {
+        0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F
+    };
+
+    // the LCD's texture is made at run time, so it is not part of the serialised scene: the
+    // editor pass makes it once, the device has to make its own before it can draw digits
+    void EnsureTrip()
+    {
+        if (tripTex != null || tripMat == null) return;
+        tripTex = new Texture2D(96, 24, TextureFormat.RGBA32, false);
+        tripTex.filterMode = FilterMode.Point;
+        tripTex.wrapMode = TextureWrapMode.Clamp;
+        if (tripMat.HasProperty("_MainTex")) tripMat.SetTexture("_MainTex", tripTex);
+        tripShown = "";
+    }
+
+    void DrawTrip(string text)
+    {
+        EnsureTrip();
+        if (tripTex == null || text == tripShown) return;
+        tripShown = text;
+        int W = tripTex.width, H = tripTex.height;
+        Color32[] px = new Color32[W * H];
+        Color32 on = new Color32(255, 176, 70, 255);
+        Color32 off = new Color32(26, 18, 10, 255);
+        for (int i = 0; i < px.Length; i++) px[i] = off;
+        int cell = 14, gap = 3, x0 = 4;
+        for (int c = 0; c < text.Length; c++)
+        {
+            char ch = text[c];
+            int ox = x0 + c * (cell + gap);
+            if (ch == '.')
+            {
+                for (int y = H - 6; y < H - 2; y++)
+                    for (int x = ox; x < ox + 4; x++)
+                        if (x < W && y >= 0 && y < H) px[y * W + x] = on;
+                continue;
+            }
+            if (ch < '0' || ch > '9') continue;
+            int bits = SegBits[ch - '0'];
+            int t = 2;                                   // segment thickness
+            int top = 2, bot = H - 3, mid = H / 2;
+            if ((bits & 0x01) != 0) Fill(px, W, H, ox, top, ox + cell, top + t, on);            // a
+            if ((bits & 0x02) != 0) Fill(px, W, H, ox + cell - t, top, ox + cell, mid, on);      // b
+            if ((bits & 0x04) != 0) Fill(px, W, H, ox + cell - t, mid, ox + cell, bot, on);      // c
+            if ((bits & 0x08) != 0) Fill(px, W, H, ox, bot - t, ox + cell, bot, on);             // d
+            if ((bits & 0x10) != 0) Fill(px, W, H, ox, mid, ox + t, bot, on);                    // e
+            if ((bits & 0x20) != 0) Fill(px, W, H, ox, top, ox + t, mid, on);                    // f
+            if ((bits & 0x40) != 0) Fill(px, W, H, ox, mid - t / 2, ox + cell, mid + t / 2, on); // g
+        }
+        tripTex.SetPixels32(px);
+        tripTex.Apply(false);
+    }
+
+    static void Fill(Color32[] px, int W, int H, int x0, int y0, int x1, int y1, Color32 c)
+    {
+        for (int y = y0; y < y1; y++)
+        {
+            if (y < 0 || y >= H) continue;
+            for (int x = x0; x < x1; x++)
+            {
+                if (x < 0 || x >= W) continue;
+                px[y * W + x] = c;
+            }
+        }
     }
 
     void Disc(Transform parent, string name, Vector2 centre, float radius, Material mat, float z)
@@ -351,6 +485,13 @@ public class TruckCluster3D : MonoBehaviour
         return m;
     }
 
+    void LampState(int index, bool on)
+    {
+        Material m = lampMats[index];
+        if (m == null) return;
+        m.color = on ? Color.white : new Color(0.06f, 0.06f, 0.07f, 0.75f);
+    }
+
     void Update()
     {
         if (truck == null || speedNeedle == null) return;
@@ -360,5 +501,18 @@ public class TruckCluster3D : MonoBehaviour
         float rpmA = Mathf.Lerp(-135f, 135f, Mathf.Clamp01(truck.engineRpm / 2400f));
         speedNeedle.localRotation = Quaternion.Euler(0f, 0f, speedA);
         rpmNeedle.localRotation = Quaternion.Euler(0f, 0f, rpmA);
+        if (fuelNeedle != null)
+            fuelNeedle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-135f, 135f, Mathf.Clamp01(truck.fuel / Mathf.Max(1f, truck.fuelCapacity))));
+        if (tempNeedle != null)
+            tempNeedle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-135f, 135f, Mathf.Clamp01((truck.engineTemp - 40f) / 80f)));
+
+        // warning lamps: only what the truck actually knows
+        blink += Time.deltaTime;
+        bool phase = (blink % 0.9f) < 0.45f;
+        LampState(0, truck.handbrake);
+        LampState(1, truck.steer < -0.25f && phase);
+        LampState(2, truck.steer > 0.25f && phase);
+        LampState(3, !truck.engineOn);
+        DrawTrip(truck.tripKm.ToString("0.0"));
     }
 }
