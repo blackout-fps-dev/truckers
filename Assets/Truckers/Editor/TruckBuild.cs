@@ -1331,6 +1331,7 @@ public static class TruckBuild
             Vector3 toCam = camAnchor.transform.position - cp;
             gauges.canvasRoot.transform.rotation = Quaternion.LookRotation(
                 new Vector3(toCam.x, toCam.y * 0.35f, toCam.z).normalized, Vector3.up);
+            gauges.canvasRoot.transform.position += Vector3.up * 0.05f;
             Debug.Log("TRUCKERS: gauge canvas faced at " + cp + " -> " + camAnchor.transform.position);
         }
 
