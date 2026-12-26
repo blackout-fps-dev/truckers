@@ -673,6 +673,8 @@ public static class TruckBuild
             if (b.center.y > eye.y + 0.02f || b.center.y < eye.y - 0.85f) continue;
             if (Mathf.Abs(b.center.x - eye.x) > 1.1f) continue;
             if (b.size.x < 0.35f) continue;
+            // the steering wheel is about as wide as a dash panel: a ring, not a panel
+            if (b.size.y > 0.22f && Mathf.Abs(b.size.x - b.size.y) < 0.16f) continue;
             Material[] mats = mr.sharedMaterials;
             for (int i = 0; i < mats.Length; i++) mats[i] = dashMat;
             mr.sharedMaterials = mats;
