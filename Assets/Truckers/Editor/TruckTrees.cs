@@ -30,8 +30,8 @@ public static class TruckTrees
             Vector3 ahead = roadCentre(z + 3f) - roadCentre(z - 3f);
             Vector3 right = Vector3.Cross(Vector3.up, ahead.normalized).normalized;
 
-            float off = halfRoad + Random.Range(3.0f, 9.0f);
-            float h = Random.Range(6.5f, 11.5f);
+            float off = halfRoad + Random.Range(7f, 16f);
+            float h = Random.Range(5.5f, 9.0f);
             Vector3 pos = c + right * off * side + Vector3.up * (h * 0.5f);
 
             GameObject tree = new GameObject("Tree");
@@ -60,8 +60,8 @@ public static class TruckTrees
         for (int r = 0; r <= rings; r++)
         {
             float v = r / (float)rings;
-            float rad = Mathf.Lerp(0.055f, 0.022f, v);
-            float y = v * 0.52f;
+            float rad = Mathf.Lerp(0.048f, 0.018f, v);
+            float y = v * 0.58f;
             for (int s = 0; s <= sides; s++)
             {
                 float a = s / (float)sides * Mathf.PI * 2f;
@@ -86,43 +86,49 @@ public static class TruckTrees
         MeshObject("Trunk", m, mat, parent);
     }
 
-    // the crown: crossed photo cards, each one doubled so it reads from both sides
+    // the crown: photo cards in three rings around the top of the trunk, each doubled so it
+    // reads from both sides. A few large cards look like a wall of green; many small ones read
+    // as foliage.
     static void Canopy(Transform parent, Material mat, float h)
     {
-        int cards = 7;
         List<Vector3> verts = new List<Vector3>();
         List<Vector3> norms = new List<Vector3>();
         List<Vector2> uvs = new List<Vector2>();
         List<int> tris = new List<int>();
 
-        for (int i = 0; i < cards; i++)
+        float[] ringY = { 0.50f, 0.63f, 0.75f };
+        float[] ringR = { 0.26f, 0.21f, 0.13f };
+        int[] ringN = { 7, 6, 4 };
+        for (int ring = 0; ring < ringY.Length; ring++)
         {
-            float a = (i / (float)cards) * Mathf.PI * 2f + Random.Range(-0.2f, 0.2f);
-            float tilt = Random.Range(-0.35f, 0.35f);
-            float size = Random.Range(0.55f, 0.8f);
-            Vector3 centre = new Vector3(Mathf.Cos(a) * 0.10f, 0.62f + Random.Range(-0.10f, 0.10f),
-                                          Mathf.Sin(a) * 0.10f);
-            Quaternion rot = Quaternion.Euler(tilt, -a * Mathf.Rad2Deg, 0f);
-            Vector3 right = rot * Vector3.right * size;
-            Vector3 up = rot * Vector3.up * size;
-            Vector3 n = Vector3.Cross(right, up).normalized;
-            int b = verts.Count;
-            verts.Add(centre - right - up); verts.Add(centre + right - up);
-            verts.Add(centre + right + up); verts.Add(centre - right + up);
-            for (int k = 0; k < 4; k++) norms.Add(n);
-            uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(1, 0));
-            uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(0, 1));
-            tris.Add(b); tris.Add(b + 2); tris.Add(b + 1);
-            tris.Add(b); tris.Add(b + 3); tris.Add(b + 2);
-            // the back face
-            int b2 = verts.Count;
-            verts.Add(centre - right - up); verts.Add(centre + right - up);
-            verts.Add(centre + right + up); verts.Add(centre - right + up);
-            for (int k = 0; k < 4; k++) norms.Add(-n);
-            uvs.Add(new Vector2(1, 0)); uvs.Add(new Vector2(0, 0));
-            uvs.Add(new Vector2(0, 1)); uvs.Add(new Vector2(1, 1));
-            tris.Add(b2); tris.Add(b2 + 1); tris.Add(b2 + 2);
-            tris.Add(b2); tris.Add(b2 + 2); tris.Add(b2 + 3);
+            for (int i = 0; i < ringN[ring]; i++)
+            {
+                float a = (i / (float)ringN[ring]) * Mathf.PI * 2f + ring * 0.6f + Random.Range(-0.18f, 0.18f);
+                float tilt = Random.Range(-0.4f, 0.4f);
+                float size = Random.Range(0.30f, 0.42f);
+                Vector3 centre = new Vector3(Mathf.Cos(a) * ringR[ring], ringY[ring] + Random.Range(-0.03f, 0.05f),
+                                              Mathf.Sin(a) * ringR[ring]);
+                Quaternion rot = Quaternion.Euler(tilt, -a * Mathf.Rad2Deg, Random.Range(-12f, 12f));
+                Vector3 right = rot * Vector3.right * size;
+                Vector3 up = rot * Vector3.up * size;
+                Vector3 n = Vector3.Cross(right, up).normalized;
+                int b = verts.Count;
+                verts.Add(centre - right - up); verts.Add(centre + right - up);
+                verts.Add(centre + right + up); verts.Add(centre - right + up);
+                for (int k = 0; k < 4; k++) norms.Add(n);
+                uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(1, 0));
+                uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(0, 1));
+                tris.Add(b); tris.Add(b + 2); tris.Add(b + 1);
+                tris.Add(b); tris.Add(b + 3); tris.Add(b + 2);
+                int b2 = verts.Count;
+                verts.Add(centre - right - up); verts.Add(centre + right - up);
+                verts.Add(centre + right + up); verts.Add(centre - right + up);
+                for (int k = 0; k < 4; k++) norms.Add(-n);
+                uvs.Add(new Vector2(1, 0)); uvs.Add(new Vector2(0, 0));
+                uvs.Add(new Vector2(0, 1)); uvs.Add(new Vector2(1, 1));
+                tris.Add(b2); tris.Add(b2 + 1); tris.Add(b2 + 2);
+                tris.Add(b2); tris.Add(b2 + 2); tris.Add(b2 + 3);
+            }
         }
         Mesh m = new Mesh();
         m.SetVertices(verts); m.SetNormals(norms); m.SetUVs(0, uvs); m.SetTriangles(tris, 0);
