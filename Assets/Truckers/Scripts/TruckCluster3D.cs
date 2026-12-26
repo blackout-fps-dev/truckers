@@ -85,7 +85,7 @@ public class TruckCluster3D : MonoBehaviour
         // ---- the top strip: the trip display on the left, the warning lamps on the right ----
         // they sit up here because the steering wheel's hub covers the bottom centre of the
         // binnacle, and a warning lamp nobody can see is not a warning lamp
-        TripDisplay(new Vector2(-width * 0.125f, height * 0.395f), new Vector2(0.105f, 0.034f));
+        TripDisplay(new Vector2(-width * 0.125f, height * 0.395f), new Vector2(0.128f, 0.042f));
         Lamp(0, warnHandbrake, new Vector2(width * 0.135f, height * 0.395f), new Color(1f, 0.25f, 0.2f));
         Lamp(1, warnLeft, new Vector2(width * 0.195f, height * 0.395f), new Color(0.3f, 1f, 0.45f));
         Lamp(2, warnRight, new Vector2(width * 0.255f, height * 0.395f), new Color(0.3f, 1f, 0.45f));
@@ -255,7 +255,10 @@ public class TruckCluster3D : MonoBehaviour
 
     void TripDisplay(Vector2 centre, Vector2 size)
     {
-        tripTex = new Texture2D(112, 32, TextureFormat.RGBA32, false);
+        // 112x32 was too coarse: on the device the LCD is about 50 px wide, so the two-pixel
+        // notch between segments landed inside one screen pixel and every 0 came back as a
+        // solid box. Double the grid and the notch survives the downscale.
+        tripTex = new Texture2D(224, 64, TextureFormat.RGBA32, false);
         tripTex.filterMode = FilterMode.Point;
         tripTex.wrapMode = TextureWrapMode.Clamp;
         DrawTrip("0.0");
@@ -294,25 +297,26 @@ public class TruckCluster3D : MonoBehaviour
         Color32 on = new Color32(255, 176, 70, 255);
         Color32 off = new Color32(26, 18, 10, 255);
         for (int i = 0; i < px.Length; i++) px[i] = off;
-        int cell = 28, gap = 6, x0 = 8;
+        int cell = 56, gap = 10, dotW = 10;
+        int total = gap * Mathf.Max(0, text.Length - 1);
+        for (int c = 0; c < text.Length; c++) total += text[c] == '.' ? dotW : cell;
+        int ox = (W - total) / 2;
         for (int c = 0; c < text.Length; c++)
         {
             char ch = text[c];
-            int ox = x0 + c * (cell + gap);
             if (ch == '.')
             {
-                for (int y = H - 6; y < H - 2; y++)
-                    for (int x = ox; x < ox + 4; x++)
-                        if (x < W && y >= 0 && y < H) px[y * W + x] = on;
+                Fill(px, W, H, ox, H - 16, ox + dotW, H - 6, on);
+                ox += dotW + gap;
                 continue;
             }
-            if (ch < '0' || ch > '9') continue;
+            if (ch < '0' || ch > '9') { ox += cell + gap; continue; }
             int bits = SegBits[ch - '0'];
-            int t = 3;                                   // segment thickness, of a 32 px cell
-            int top = 2, bot = H - 3, mid = H / 2;
+            int t = 6;                                   // segment thickness
+            int top = 4, bot = H - 5, mid = H / 2;
             // the corners stay open by the notch g: without it a 0 is a closed box and reads as
             // a square on the device, which is exactly what it did
-            int g = 2;
+            int g = 6;
             if ((bits & 0x01) != 0) Fill(px, W, H, ox + t, top, ox + cell - t, top + t, on);
             if ((bits & 0x02) != 0) Fill(px, W, H, ox + cell - t, top + g, ox + cell, mid - g, on);
             if ((bits & 0x04) != 0) Fill(px, W, H, ox + cell - t, mid + g, ox + cell, bot - g, on);
@@ -320,6 +324,7 @@ public class TruckCluster3D : MonoBehaviour
             if ((bits & 0x10) != 0) Fill(px, W, H, ox, mid + g, ox + t, bot - g, on);
             if ((bits & 0x20) != 0) Fill(px, W, H, ox, top + g, ox + t, mid - g, on);
             if ((bits & 0x40) != 0) Fill(px, W, H, ox + t, mid - t / 2, ox + cell - t, mid - t / 2 + t, on);
+            ox += cell + gap;
         }
         tripTex.SetPixels32(px);
         tripTex.Apply(false);
