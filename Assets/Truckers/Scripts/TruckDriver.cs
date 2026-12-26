@@ -104,8 +104,11 @@ public class TruckDriver : MonoBehaviour
         // curls toward the wheel's centre so the grip closes instead of the hand lying flat
         // fingers run down the face of the rim in the wheel's own frame, so the grip stays a grip
         // when the wheel is turned
-        Vector3 down = wheelPivot != null ? -wheelPivot.up : Vector3.down;
-        Aim(hand, hand.position + down * 0.11f - grip.forward * 0.03f);
+        // world down, flattened into the rim's plane: the pivot's own up can end up flipped by
+        // the plane fit, and then the fingers point at the sky
+        Vector3 down = Vector3.down - grip.forward * Vector3.Dot(Vector3.down, grip.forward);
+        if (down.sqrMagnitude < 1e-4f) down = Vector3.down;
+        Aim(hand, hand.position + down.normalized * 0.12f - grip.forward * 0.02f);
         // roll the wrist so the palm turns onto the wheel instead of lying open under it
         Vector3 hub = wheelPivot != null ? wheelPivot.position : grip.position;
         Vector3 fwd = hand.forward;
