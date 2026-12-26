@@ -792,7 +792,7 @@ public static class TruckBuild
         if (wheelR != null)
         {
             Vector3 wc = wheelR.bounds.center;
-            float wr = wheelR.bounds.size.x * 0.5f;
+            float rimR = wheelR.bounds.size.x * 0.5f;
             GameObject pivotGo = new GameObject("SteeringWheelPivot");
             pivotGo.transform.SetParent(truckRoot.transform, true);
             pivotGo.transform.position = wc;
@@ -806,9 +806,9 @@ public static class TruckBuild
                 moved++;
             }
             wheelPivot = pivotGo.transform;
-            gripL = RimGrip(pivotGo.transform, new Vector2(-0.975f, 0.16f) * wr, "GripL");
-            gripR = RimGrip(pivotGo.transform, new Vector2(0.975f, 0.16f) * wr, "GripR");
-            Debug.Log("TRUCKERS: wheel pivot " + wc + " radius " + wr + " parts moved " + moved);
+            gripL = RimGrip(pivotGo.transform, new Vector2(-0.975f, 0.16f) * rimR, "GripL");
+            gripR = RimGrip(pivotGo.transform, new Vector2(0.975f, 0.16f) * rimR, "GripR");
+            Debug.Log("TRUCKERS: wheel pivot " + wc + " radius " + rimR + " parts moved " + moved);
         }
         else Debug.LogError("TRUCKERS: no steering wheel ring found in the cab");
 
