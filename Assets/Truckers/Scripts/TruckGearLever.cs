@@ -135,16 +135,22 @@ public class TruckGearLever : MonoBehaviour
         padLabel.fontSize = 34;
         padLabel.fontStyle = FontStyle.Bold;
         padLabel.alignment = TextAnchor.MiddleCenter;
-        padLabel.color = new Color(1f, 1f, 1f, 0.95f);
+        padLabel.color = new Color(0.06f, 0.07f, 0.09f, 0.95f);
         padLabel.raycastTarget = false;
         RectTransform lr = padLabel.rectTransform;
-        lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f);
+        lr.anchorMin = new Vector2(0f, 0f); lr.anchorMax = new Vector2(1f, 0f);
         lr.pivot = new Vector2(0.5f, 0f);
-        lr.offsetMin = new Vector2(0f, 6f); lr.offsetMax = new Vector2(0f, 40f);
+        lr.offsetMin = new Vector2(0f, 2f); lr.offsetMax = new Vector2(0f, 30f);
 
         GearPad input = padGo.AddComponent<GearPad>();
         input.lever = this;
         Apply();
+
+        // the device pass needs to know where the gate really is on screen: a tap that misses
+        // the rect silently leaves the box in neutral, and the log is the only way to see it
+        Vector3[] corners = new Vector3[4];
+        pad.GetWorldCorners(corners);
+        Debug.Log("TRUCKERS: gear pad rect " + pad.rect + " screen " + corners[0] + " .. " + corners[2]);
     }
 
     void GateMark(string text, float x, float y, Color c)
@@ -227,10 +233,11 @@ public class GearPad : MonoBehaviour, IPointerDownHandler, IDragHandler
 
     void Follow(PointerEventData e)
     {
-        if (lever == null) return;
+        if (lever == null) { Debug.Log("TRUCKERS: gear pad tap with no lever"); return; }
         RectTransform rt = transform as RectTransform;
         Vector2 local;
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out local))
-            lever.DragTo(local, rt.rect.size);
+        bool inside = RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, e.position, e.pressEventCamera, out local);
+        Debug.Log("TRUCKERS: gear pad tap at " + e.position + " local " + local + " inside " + inside + " size " + rt.rect.size);
+        if (inside) lever.DragTo(local, rt.rect.size);
     }
 }
