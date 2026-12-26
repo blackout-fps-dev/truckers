@@ -47,12 +47,36 @@ public class TruckMirrors : MonoBehaviour
 
     void Exterior(string side, float sign, float yawDeg)
     {
-        // out past the door, level with the eye, well forward of the A-pillar
-        Vector3 p = eye.position + eye.right * (sign * 0.95f) - eye.up * 0.05f + eye.forward * 1.55f;
+        // out at the edge of the cab and below the eye line, the way a truck's mirror heads hang:
+        // 1.30 m out and 0.30 m down over 1.25 m forward puts them about 46 degrees off the line
+        // of sight and 13 degrees under the horizon, which is the frame edge on a 68 degree lens
+        Vector3 p = eye.position + eye.right * (sign * 1.30f) - eye.up * 0.30f + eye.forward * 1.25f;
         Quaternion facing = eye.rotation * Quaternion.Euler(0f, 180f - sign * yawDeg, 0f);
         Camera c = MirrorCamera(side + "MirrorCam", p + facing * new Vector3(0f, 0f, 0.010f), facing, 52f, 160, 224, 0.05f, 60f);
         Plate(side + "Mirror", p, facing, new Vector2(0.13f, 0.19f), 1.2f, c);
+        Arm(side + "MirrorArm", p, eye.position + eye.right * (sign * 0.92f) - eye.up * 0.34f + eye.forward * 0.90f);
         if (side == "left") leftCam = c; else rightCam = c;
+    }
+
+    // the arm that carries the head off the door frame, so it does not float in the air
+    void Arm(string name, Vector3 head, Vector3 door)
+    {
+        Vector3 mid = (head + door) * 0.5f;
+        Vector3 dir = head - door;
+        GameObject arm = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        arm.name = name;
+        Kill(arm.GetComponent<Collider>());
+        arm.transform.SetParent(root, false);
+        arm.transform.position = mid;
+        arm.transform.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+        arm.transform.localScale = new Vector3(0.026f, 0.026f, dir.magnitude);
+        MeshRenderer mr = arm.GetComponent<MeshRenderer>();
+        Material m = new Material(Shader.Find("Standard"));
+        m.name = name + "Mat";
+        m.color = new Color(0.04f, 0.04f, 0.045f);
+        m.SetFloat("_Glossiness", 0.3f);
+        mr.sharedMaterial = m;
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
     // the build script runs in the editor, where Destroy is refused and DestroyImmediate is right

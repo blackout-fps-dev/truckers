@@ -294,7 +294,7 @@ public class TruckCluster3D : MonoBehaviour
         Color32 on = new Color32(255, 176, 70, 255);
         Color32 off = new Color32(26, 18, 10, 255);
         for (int i = 0; i < px.Length; i++) px[i] = off;
-        int cell = 26, gap = 5, x0 = 8;
+        int cell = 28, gap = 6, x0 = 10;
         for (int c = 0; c < text.Length; c++)
         {
             char ch = text[c];
@@ -308,15 +308,18 @@ public class TruckCluster3D : MonoBehaviour
             }
             if (ch < '0' || ch > '9') continue;
             int bits = SegBits[ch - '0'];
-            int t = 2;                                   // segment thickness
+            int t = 3;                                   // segment thickness, of a 32 px cell
             int top = 2, bot = H - 3, mid = H / 2;
-            if ((bits & 0x01) != 0) Fill(px, W, H, ox, top, ox + cell, top + t, on);            // a
-            if ((bits & 0x02) != 0) Fill(px, W, H, ox + cell - t, top, ox + cell, mid, on);      // b
-            if ((bits & 0x04) != 0) Fill(px, W, H, ox + cell - t, mid, ox + cell, bot, on);      // c
-            if ((bits & 0x08) != 0) Fill(px, W, H, ox, bot - t, ox + cell, bot, on);             // d
-            if ((bits & 0x10) != 0) Fill(px, W, H, ox, mid, ox + t, bot, on);                    // e
-            if ((bits & 0x20) != 0) Fill(px, W, H, ox, top, ox + t, mid, on);                    // f
-            if ((bits & 0x40) != 0) Fill(px, W, H, ox, mid - t / 2, ox + cell, mid + t / 2, on); // g
+            // the corners stay open by the notch g: without it a 0 is a closed box and reads as
+            // a square on the device, which is exactly what it did
+            int g = 2;
+            if ((bits & 0x01) != 0) Fill(px, W, H, ox + t, top, ox + cell - t, top + t, on);
+            if ((bits & 0x02) != 0) Fill(px, W, H, ox + cell - t, top + g, ox + cell, mid - g, on);
+            if ((bits & 0x04) != 0) Fill(px, W, H, ox + cell - t, mid + g, ox + cell, bot - g, on);
+            if ((bits & 0x08) != 0) Fill(px, W, H, ox + t, bot - t, ox + cell - t, bot, on);
+            if ((bits & 0x10) != 0) Fill(px, W, H, ox, mid + g, ox + t, bot - g, on);
+            if ((bits & 0x20) != 0) Fill(px, W, H, ox, top + g, ox + t, mid - g, on);
+            if ((bits & 0x40) != 0) Fill(px, W, H, ox + t, mid - t / 2, ox + cell - t, mid - t / 2 + t, on);
         }
         tripTex.SetPixels32(px);
         tripTex.Apply(false);
