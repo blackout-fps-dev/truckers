@@ -20,6 +20,8 @@ public class TruckDriver : MonoBehaviour
     [Header("Wheel")]
     public Transform wheelPivot;
     public Transform leftGrip, rightGrip;   // on the rim, children of the wheel pivot
+    public Transform[] leftFingers = new Transform[0];
+    public Transform[] rightFingers = new Transform[0];
 
     [Header("Seated pose, metres")]
     public float thigh = 0.44f;
@@ -98,8 +100,28 @@ public class TruckDriver : MonoBehaviour
         Vector3 elbow = a + dir * (cosA * l1) + perp * (sinA * l1);
         Aim(upper, elbow);
         Aim(lower, target);
-        // fingers follow the rim, so the hand wraps the wheel instead of pointing at it
-        Aim(hand, hand.position + grip.right * 0.12f);
+        // the hand lies over the rim with the fingers pointing down its face, then each finger
+        // curls toward the wheel's centre so the grip closes instead of the hand lying flat
+        Aim(hand, hand.position - grip.forward * 0.03f - Vector3.up * 0.11f);
+        Transform[] fingers = grip == leftGrip ? leftFingers : rightFingers;
+        Curl(fingers, grip);
+    }
+
+    // fingers close around the rim: each joint leans a little further toward the wheel's hub
+    void Curl(Transform[] roots, Transform grip)
+    {
+        if (roots == null || roots.Length == 0) return;
+        Vector3 hub = wheelPivot != null ? wheelPivot.position : grip.position;
+        for (int r = 0; r < roots.Length; r++)
+        {
+            Transform b = roots[r];
+            for (int j = 0; j < 3 && b != null; j++)
+            {
+                Vector3 inward = (hub - b.position).normalized;
+                Aim(b, b.position + inward * 0.035f - Vector3.up * 0.02f);
+                b = b.childCount > 0 ? b.GetChild(0) : null;
+            }
+        }
     }
 
     void Aim(Transform bone, Vector3 target)
