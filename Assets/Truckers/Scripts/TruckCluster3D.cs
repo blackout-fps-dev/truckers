@@ -85,7 +85,7 @@ public class TruckCluster3D : MonoBehaviour
         // ---- the top strip: the trip display on the left, the warning lamps on the right ----
         // they sit up here because the steering wheel's hub covers the bottom centre of the
         // binnacle, and a warning lamp nobody can see is not a warning lamp
-        TripDisplay(new Vector2(-width * 0.155f, height * 0.395f), new Vector2(0.150f, 0.042f));
+        TripDisplay(new Vector2(-width * 0.125f, height * 0.395f), new Vector2(0.105f, 0.034f));
         Lamp(0, warnHandbrake, new Vector2(width * 0.135f, height * 0.395f), new Color(1f, 0.25f, 0.2f));
         Lamp(1, warnLeft, new Vector2(width * 0.195f, height * 0.395f), new Color(0.3f, 1f, 0.45f));
         Lamp(2, warnRight, new Vector2(width * 0.255f, height * 0.395f), new Color(0.3f, 1f, 0.45f));
@@ -255,7 +255,7 @@ public class TruckCluster3D : MonoBehaviour
 
     void TripDisplay(Vector2 centre, Vector2 size)
     {
-        tripTex = new Texture2D(128, 32, TextureFormat.RGBA32, false);
+        tripTex = new Texture2D(112, 32, TextureFormat.RGBA32, false);
         tripTex.filterMode = FilterMode.Point;
         tripTex.wrapMode = TextureWrapMode.Clamp;
         DrawTrip("0.0");
@@ -277,7 +277,7 @@ public class TruckCluster3D : MonoBehaviour
     void EnsureTrip()
     {
         if (tripTex != null || tripMat == null) return;
-        tripTex = new Texture2D(128, 32, TextureFormat.RGBA32, false);
+        tripTex = new Texture2D(112, 32, TextureFormat.RGBA32, false);
         tripTex.filterMode = FilterMode.Point;
         tripTex.wrapMode = TextureWrapMode.Clamp;
         if (tripMat.HasProperty("_MainTex")) tripMat.SetTexture("_MainTex", tripTex);
@@ -294,7 +294,7 @@ public class TruckCluster3D : MonoBehaviour
         Color32 on = new Color32(255, 176, 70, 255);
         Color32 off = new Color32(26, 18, 10, 255);
         for (int i = 0; i < px.Length; i++) px[i] = off;
-        int cell = 28, gap = 6, x0 = 10;
+        int cell = 28, gap = 6, x0 = 8;
         for (int c = 0; c < text.Length; c++)
         {
             char ch = text[c];

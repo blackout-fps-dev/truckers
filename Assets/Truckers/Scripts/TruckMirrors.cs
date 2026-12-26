@@ -13,13 +13,14 @@ public class TruckMirrors : MonoBehaviour
     public TruckCameraRig rig;
     public int everyFrames = 6;
 
-    Camera interiorCam, leftCam, rightCam;
+    [SerializeField] Camera leftCam;
+    [SerializeField] Camera rightCam;
     Transform root;
     // a RenderTexture made in the editor is not an asset, so the material's texture reference is
     // lost on the device: the pair is kept here and re-bound at runtime
-    Material[] plateMats = new Material[3];
-    Camera[] plateCams = new Camera[3];
-    int plateCount;
+    [SerializeField] Material[] plateMats = new Material[3];
+    [SerializeField] Camera[] plateCams = new Camera[3];
+    [SerializeField] int plateCount;
 
     void Start() { Build(); }
 
@@ -50,7 +51,7 @@ public class TruckMirrors : MonoBehaviour
         // out at the edge of the cab and below the eye line, the way a truck's mirror heads hang:
         // 1.30 m out and 0.30 m down over 1.25 m forward puts them about 46 degrees off the line
         // of sight and 13 degrees under the horizon, which is the frame edge on a 68 degree lens
-        Vector3 p = eye.position + eye.right * (sign * 1.30f) - eye.up * 0.30f + eye.forward * 1.25f;
+        Vector3 p = eye.position + eye.right * (sign * 1.12f) - eye.up * 0.32f + eye.forward * 1.30f;
         Quaternion facing = eye.rotation * Quaternion.Euler(0f, 180f - sign * yawDeg, 0f);
         Camera c = MirrorCamera(side + "MirrorCam", p + facing * new Vector3(0f, 0f, 0.010f), facing, 52f, 160, 224, 0.05f, 60f);
         Plate(side + "Mirror", p, facing, new Vector2(0.13f, 0.19f), 1.2f, c);
@@ -144,6 +145,26 @@ public class TruckMirrors : MonoBehaviour
     // the device alike.
     void EnsureTextures()
     {
+        if (plateCount == 0 || leftCam == null)
+        {
+            // name-based fallback: the objects are in the saved scene even if a reference did not
+            // survive, and a mirror with no camera is a black rectangle
+            Transform lt = root != null ? root.Find("leftMirrorCam") : null;
+            Transform rt = root != null ? root.Find("rightMirrorCam") : null;
+            if (lt != null) leftCam = lt.GetComponent<Camera>();
+            if (rt != null) rightCam = rt.GetComponent<Camera>();
+            MeshRenderer lm = null, rm = null;
+            if (root != null)
+                foreach (MeshRenderer mr in root.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (mr.name == "leftMirror") lm = mr;
+                    else if (mr.name == "rightMirror") rm = mr;
+                }
+            plateCount = 0;
+            if (lm != null && leftCam != null) { plateMats[0] = lm.sharedMaterial; plateCams[0] = leftCam; plateCount = 1; }
+            if (rm != null && rightCam != null) { plateMats[plateCount] = rm.sharedMaterial; plateCams[plateCount] = rightCam; plateCount++; }
+            Debug.Log("TRUCKERS: mirrors rebound by name, pairs " + plateCount);
+        }
         for (int i = 0; i < plateCount; i++)
         {
             Camera c = plateCams[i];
