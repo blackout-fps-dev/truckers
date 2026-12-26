@@ -99,7 +99,10 @@ public class TruckMirrors : MonoBehaviour
         rt.name = name + "RT";
         rt.filterMode = FilterMode.Bilinear;
         c.targetTexture = rt;
-        c.enabled = true;          // the editor still pass renders it; Update manages it at runtime
+        // off by default: an enabled camera with no target texture renders to the screen, and in
+        // the batchmode stills pass that is what hung a build for half an hour. The stills pass
+        // calls RenderOnce, and Update turns them on for the cab view at runtime.
+        c.enabled = false;
         return c;
     }
 
