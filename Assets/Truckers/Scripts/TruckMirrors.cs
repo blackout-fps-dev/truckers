@@ -15,6 +15,10 @@ public class TruckMirrors : MonoBehaviour
 
     [SerializeField] Camera leftCam;
     [SerializeField] Camera rightCam;
+    // RenderTexture assets, made by the build script: a texture created in memory is not part of
+    // the saved scene, so the camera's target came back null and the plate stayed black
+    public RenderTexture leftRT;
+    public RenderTexture rightRT;
     Transform root;
     // a RenderTexture made in the editor is not an asset, so the material's texture reference is
     // lost on the device: the pair is kept here and re-bound at runtime
@@ -26,6 +30,7 @@ public class TruckMirrors : MonoBehaviour
 
     public void Build()
     {
+        Debug.Log("TRUCKERS: mirrors Build entered, root " + (root != null ? "set" : "null") + " eye " + (eye != null ? "set" : "null"));
         if (root != null || eye == null) return;
         GameObject go = new GameObject("Mirrors");
         go.transform.SetParent(transform, false);
@@ -53,7 +58,8 @@ public class TruckMirrors : MonoBehaviour
         // of sight and 13 degrees under the horizon, which is the frame edge on a 68 degree lens
         Vector3 p = eye.position + eye.right * (sign * 1.12f) - eye.up * 0.32f + eye.forward * 1.30f;
         Quaternion facing = eye.rotation * Quaternion.Euler(0f, 180f - sign * yawDeg, 0f);
-        Camera c = MirrorCamera(side + "MirrorCam", p + facing * new Vector3(0f, 0f, 0.010f), facing, 52f, 160, 224, 0.05f, 60f);
+        Camera c = MirrorCamera(side + "MirrorCam", p + facing * new Vector3(0f, 0f, 0.010f), facing, 52f, 160, 224, 0.05f, 60f,
+                                side == "left" ? leftRT : rightRT);
         Plate(side + "Mirror", p, facing, new Vector2(0.13f, 0.19f), 1.2f, c);
         Arm(side + "MirrorArm", p, eye.position + eye.right * (sign * 0.92f) - eye.up * 0.34f + eye.forward * 0.90f);
         if (side == "left") leftCam = c; else rightCam = c;
@@ -87,7 +93,7 @@ public class TruckMirrors : MonoBehaviour
         if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o);
     }
 
-    Camera MirrorCamera(string name, Vector3 pos, Quaternion rot, float fov, int w, int h, float near, float far)
+    Camera MirrorCamera(string name, Vector3 pos, Quaternion rot, float fov, int w, int h, float near, float far, RenderTexture rt)
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(root, false);
@@ -96,9 +102,12 @@ public class TruckMirrors : MonoBehaviour
         c.fieldOfView = fov;
         c.nearClipPlane = near;
         c.farClipPlane = far;
-        RenderTexture rt = new RenderTexture(w, h, 16);
-        rt.name = name + "RT";
-        rt.filterMode = FilterMode.Bilinear;
+        if (rt == null)
+        {
+            rt = new RenderTexture(w, h, 16);
+            rt.name = name + "RT";
+            rt.filterMode = FilterMode.Bilinear;
+        }
         c.targetTexture = rt;
         // off by default: an enabled camera with no target texture renders to the screen, and in
         // the batchmode stills pass that is what hung a build for half an hour. The stills pass
@@ -171,10 +180,15 @@ public class TruckMirrors : MonoBehaviour
             if (c == null) continue;
             if (c.targetTexture == null)
             {
-                RenderTexture rt = new RenderTexture(160, 224, 16);
-                rt.name = c.name + "RT";
-                rt.filterMode = FilterMode.Bilinear;
-                c.targetTexture = rt;
+                RenderTexture asset = c.name.StartsWith("left") ? leftRT : rightRT;
+                if (asset != null) c.targetTexture = asset;
+                else
+                {
+                    RenderTexture rt = new RenderTexture(160, 224, 16);
+                    rt.name = c.name + "RT";
+                    rt.filterMode = FilterMode.Bilinear;
+                    c.targetTexture = rt;
+                }
             }
             Material m = plateMats[i];
             if (m != null && m.mainTexture != c.targetTexture) m.SetTexture("_MainTex", c.targetTexture);
