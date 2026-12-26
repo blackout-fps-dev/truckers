@@ -30,8 +30,10 @@ public static class TruckTrees
             Vector3 ahead = roadCentre(z + 3f) - roadCentre(z - 3f);
             Vector3 right = Vector3.Cross(Vector3.up, ahead.normalized).normalized;
 
-            float off = halfRoad + Random.Range(7f, 16f);
-            float h = Random.Range(5.5f, 9.0f);
+            // gaps and depth: a roadside is clumps with open ground between them, not a hedge
+            if (Random.value < 0.28f) continue;
+            float off = halfRoad + Random.Range(7f, 22f);
+            float h = Random.Range(4.5f, 10.5f);
             Vector3 pos = c + right * off * side + Vector3.up * (h * 0.5f);
 
             GameObject tree = new GameObject("Tree");
