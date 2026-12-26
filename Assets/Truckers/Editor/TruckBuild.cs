@@ -1238,6 +1238,14 @@ public static class TruckBuild
         }
         RenderCamera(cock, outDir + "/still-cockpit.png", 1280, 720);
 
+        // 2b. the console, tipped down far enough to see the gear lever
+        if (anchor != null)
+        {
+            cock.transform.position = anchor.position;
+            cock.transform.rotation = anchor.rotation * Quaternion.Euler(44f, 0f, 0f);
+            RenderCamera(cock, outDir + "/still-console.png", 1280, 720);
+        }
+
         // 3. the cab, tipped down at the cluster. Three candidate binnacle placements in one
         // build, because a still per build is a twenty minute guess and the dash face is the
         // one thing I cannot compute from bounds.
