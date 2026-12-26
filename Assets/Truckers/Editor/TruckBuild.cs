@@ -1097,6 +1097,22 @@ public static class TruckBuild
         hud.brakeSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Truckers/Textures/ui-brake.png");
         if (hud.glassSprite == null) Debug.Log("TRUCKERS: ui-glass.png did not load as a sprite");
 
+        // ---- the mirrors, and the gear lever the manual box needs ----
+        GameObject mirrorsGo = new GameObject("Mirrors");
+        mirrorsGo.transform.SetParent(truckRoot.transform, false);
+        TruckMirrors mirrors = mirrorsGo.AddComponent<TruckMirrors>();
+        mirrors.eye = anchor.transform;
+        mirrors.rig = camRig;
+        mirrors.Build();
+
+        GameObject leverGo = new GameObject("GearLever");
+        leverGo.transform.SetParent(truckRoot.transform, false);
+        TruckGearLever lever = leverGo.AddComponent<TruckGearLever>();
+        lever.truck = vehicle;
+        lever.eye = anchor.transform;
+        lever.Build();
+        hud.gearLever = lever;
+
         GameObject statsGo = new GameObject("Stats");
         TruckStats stats = statsGo.AddComponent<TruckStats>();
         stats.root = truckRoot.transform;
