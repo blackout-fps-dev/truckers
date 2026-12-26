@@ -12,7 +12,7 @@ public class TruckCluster3D : MonoBehaviour
     public Transform eye;
 
     public float reach = 0.565f;      // metres in front of the driver's eye
-    public float drop = 0.196f;      // metres below the eye: seen through the top of the wheel
+    public float drop = 0.168f;      // metres below the eye: seen through the top of the wheel
     public float width = 0.36f;       // real cluster width
     public float height = 0.21f;
 
@@ -89,7 +89,7 @@ public class TruckCluster3D : MonoBehaviour
         Lamp(3, warnEngine, new Vector2(0.036f, -height * 0.435f), new Color(1f, 0.72f, 0.15f));
 
         // ---- the trip display, a small LCD above the dials ----
-        TripDisplay(new Vector2(0f, height * 0.40f), new Vector2(0.132f, 0.030f));
+        TripDisplay(new Vector2(0f, height * 0.40f), new Vector2(0.150f, 0.042f));
 
         // ---- the glass ----
         if (glassMat != null) Plate("glass", new Vector2(width * 0.455f, height * 0.45f), glassMat, GlassZ);
@@ -255,7 +255,7 @@ public class TruckCluster3D : MonoBehaviour
 
     void TripDisplay(Vector2 centre, Vector2 size)
     {
-        tripTex = new Texture2D(96, 24, TextureFormat.RGBA32, false);
+        tripTex = new Texture2D(64, 32, TextureFormat.RGBA32, false);
         tripTex.filterMode = FilterMode.Point;
         tripTex.wrapMode = TextureWrapMode.Clamp;
         DrawTrip("0.0");
@@ -277,7 +277,7 @@ public class TruckCluster3D : MonoBehaviour
     void EnsureTrip()
     {
         if (tripTex != null || tripMat == null) return;
-        tripTex = new Texture2D(96, 24, TextureFormat.RGBA32, false);
+        tripTex = new Texture2D(64, 32, TextureFormat.RGBA32, false);
         tripTex.filterMode = FilterMode.Point;
         tripTex.wrapMode = TextureWrapMode.Clamp;
         if (tripMat.HasProperty("_MainTex")) tripMat.SetTexture("_MainTex", tripTex);
@@ -294,7 +294,7 @@ public class TruckCluster3D : MonoBehaviour
         Color32 on = new Color32(255, 176, 70, 255);
         Color32 off = new Color32(26, 18, 10, 255);
         for (int i = 0; i < px.Length; i++) px[i] = off;
-        int cell = 14, gap = 3, x0 = 4;
+        int cell = 15, gap = 4, x0 = 5;
         for (int c = 0; c < text.Length; c++)
         {
             char ch = text[c];
