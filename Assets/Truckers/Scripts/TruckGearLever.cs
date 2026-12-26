@@ -83,7 +83,7 @@ public class TruckGearLever : MonoBehaviour
         if (pivot != null)
             pivot.localRotation = Quaternion.Euler(-gate.y * 15f, 0f, -gate.x * 15f);
         if (padKnob != null)
-            padKnob.anchoredPosition = new Vector2(gate.x * 58f, gate.y * 58f);
+            padKnob.anchoredPosition = new Vector2(gate.x * 68f, gate.y * 68f);
     }
 
     // ---- the pad the thumb drags ----------------------------------------
@@ -99,10 +99,13 @@ public class TruckGearLever : MonoBehaviour
         img.color = new Color(1f, 1f, 1f, 0.55f);
         img.raycastTarget = true;
         pad = padGo.GetComponent<RectTransform>();
-        pad.anchorMin = pad.anchorMax = new Vector2(0.5f, 0f);
+        // it used to sit bottom centre, which put the gate and its numbers straight over the
+        // instrument cluster: the digits landed on the speedometer and neither was readable.
+        // Left side, above the steering buttons, is clear of the cluster and still in thumb reach.
+        pad.anchorMin = pad.anchorMax = new Vector2(0f, 0f);
         pad.pivot = new Vector2(0.5f, 0.5f);
-        pad.anchoredPosition = new Vector2(0f, 120f);
-        pad.sizeDelta = new Vector2(176f, 176f);
+        pad.anchoredPosition = new Vector2(190f, 320f);
+        pad.sizeDelta = new Vector2(208f, 208f);
 
         // the gate marks: what the pattern is, at a glance
         GateMark("R", -0.85f, 0.55f, new Color(0.85f, 0.35f, 0.3f, 0.9f));
@@ -122,7 +125,7 @@ public class TruckGearLever : MonoBehaviour
         ki.raycastTarget = false;
         padKnob = knobGo.GetComponent<RectTransform>();
         padKnob.anchorMin = padKnob.anchorMax = new Vector2(0.5f, 0.5f);
-        padKnob.sizeDelta = new Vector2(46f, 46f);
+        padKnob.sizeDelta = new Vector2(52f, 52f);
 
         GameObject labelGo = new GameObject("gearPadLabel");
         labelGo.transform.SetParent(pad, false);
@@ -135,8 +138,9 @@ public class TruckGearLever : MonoBehaviour
         padLabel.color = new Color(1f, 1f, 1f, 0.95f);
         padLabel.raycastTarget = false;
         RectTransform lr = padLabel.rectTransform;
-        lr.anchorMin = Vector2.zero; lr.anchorMax = Vector2.one;
-        lr.offsetMin = Vector2.zero; lr.offsetMax = Vector2.zero;
+        lr.anchorMin = new Vector2(0f, 1f); lr.anchorMax = new Vector2(1f, 1f);
+        lr.pivot = new Vector2(0.5f, 0f);
+        lr.offsetMin = new Vector2(0f, 6f); lr.offsetMax = new Vector2(0f, 40f);
 
         GearPad input = padGo.AddComponent<GearPad>();
         input.lever = this;
@@ -159,7 +163,7 @@ public class TruckGearLever : MonoBehaviour
         RectTransform rt = t.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(28f, 28f);
-        rt.anchoredPosition = new Vector2(x * 58f, y * 58f);
+        rt.anchoredPosition = new Vector2(x * 68f, y * 68f);
     }
 
     // called by the pad while the thumb drags

@@ -273,13 +273,17 @@ public class TruckCluster3D : MonoBehaviour
         tripTex = new Texture2D(224, 64, TextureFormat.RGBA32, false);
         tripTex.filterMode = FilterMode.Point;
         tripTex.wrapMode = TextureWrapMode.Clamp;
-        DrawTrip("0.00");
+        DrawTrip("0m");
         tripMat = new Material(Shader.Find("Unlit/Transparent") ?? Shader.Find("Unlit/Texture"));
         tripMat.name = "ClusterTrip";
         if (tripMat.HasProperty("_MainTex")) tripMat.SetTexture("_MainTex", tripTex);
         tripMat.color = Color.white;
         Quad(root, "trip", centre, size, tripMat, 0f, NeedleZ + 0.001f);
     }
+
+    // 5x5 block glyphs for the two unit letters the trip display needs
+    static readonly int[] UnitM = { 0x15, 0x1F, 0x15, 0x15, 0x15 };
+    static readonly int[] UnitK = { 0x10, 0x14, 0x18, 0x14, 0x10 };
 
     // a seven-segment renderer, because a world-space canvas never rendered in this project
     static readonly int[] SegBits =
@@ -309,9 +313,10 @@ public class TruckCluster3D : MonoBehaviour
         Color32 on = new Color32(255, 176, 70, 255);
         Color32 off = new Color32(26, 18, 10, 255);
         for (int i = 0; i < px.Length; i++) px[i] = off;
-        int cell = 56, gap = 10, dotW = 10;
+        int cell = 56, gap = 10, dotW = 10, unitW = 12;
         int total = gap * Mathf.Max(0, text.Length - 1);
-        for (int c = 0; c < text.Length; c++) total += text[c] == '.' ? dotW : cell;
+        for (int c = 0; c < text.Length; c++)
+            total += text[c] == '.' ? dotW : (text[c] == 'm' || text[c] == 'k' ? unitW : cell);
         int ox = (W - total) / 2;
         for (int c = 0; c < text.Length; c++)
         {
@@ -320,6 +325,18 @@ public class TruckCluster3D : MonoBehaviour
             {
                 Fill(px, W, H, ox, H - 16, ox + dotW, H - 6, on);
                 ox += dotW + gap;
+                continue;
+            }
+            if (ch == 'm' || ch == 'k')
+            {
+                // the unit is a small block glyph on the baseline: a trip meter that says 840
+                // with no unit is a guess, and this panel has no room for a printed legend
+                int[] rows = ch == 'm' ? UnitM : UnitK;
+                for (int r = 0; r < 5; r++)
+                    for (int b = 0; b < 5; b++)
+                        if ((rows[r] & (1 << (4 - b))) != 0)
+                            Fill(px, W, H, ox + b * 2, H - 15 + r * 2, ox + b * 2 + 2, H - 15 + r * 2 + 2, on);
+                ox += unitW + gap;
                 continue;
             }
             if (ch < '0' || ch > '9') { ox += cell + gap; continue; }
@@ -539,8 +556,11 @@ public class TruckCluster3D : MonoBehaviour
         LampState(1, truck.steer < -0.25f && phase);
         LampState(2, truck.steer > 0.25f && phase);
         LampState(3, !truck.engineOn);
-        // kilometres with one decimal only move every 100 m, so a short drive reads 0.0 forever.
-        // Two decimals below 10 km keeps the display alive; above that the coarse reading is right.
-        DrawTrip(truck.tripKm < 10f ? truck.tripKm.ToString("0.00") : truck.tripKm.ToString("0.0"));
+        // metres below a kilometre, so the display counts from the first metre instead of sitting
+        // on 0.0 until the truck has covered a hundred
+        // "12.3km" does not fit the glass, so past ten kilometres the decimal goes
+        DrawTrip(truck.tripKm < 1f
+            ? Mathf.RoundToInt(truck.tripKm * 1000f) + "m"
+            : (truck.tripKm < 10f ? truck.tripKm.ToString("0.0") + "km" : Mathf.RoundToInt(truck.tripKm) + "km"));
     }
 }
