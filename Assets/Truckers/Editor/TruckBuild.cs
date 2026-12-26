@@ -1105,6 +1105,8 @@ public static class TruckBuild
         TruckMirrors mirrors = mirrorsGo.AddComponent<TruckMirrors>();
         mirrors.eye = anchor.transform;
         mirrors.rig = camRig;
+        mirrors.leftRT = MirrorRT("Assets/Truckers/Textures/mirror-left.renderTexture");
+        mirrors.rightRT = MirrorRT("Assets/Truckers/Textures/mirror-right.renderTexture");
         mirrors.Build();
 
         GameObject leverGo = new GameObject("GearLever");
@@ -1136,6 +1138,21 @@ public static class TruckBuild
 
     // The container runs the editor under "bash -l", which resets the working directory to
     // the home folder, so relative paths land somewhere that never reaches the runner.
+    // a RenderTexture that is a project asset, so the camera's target and the mirror's material
+    // survive the scene being saved and opened again
+    static RenderTexture MirrorRT(string path)
+    {
+        RenderTexture rt = AssetDatabase.LoadAssetAtPath<RenderTexture>(path);
+        if (rt != null) return rt;
+        rt = new RenderTexture(160, 224, 16);
+        rt.name = System.IO.Path.GetFileNameWithoutExtension(path);
+        rt.filterMode = FilterMode.Bilinear;
+        AssetDatabase.CreateAsset(rt, path);
+        AssetDatabase.SaveAssets();
+        Debug.Log("TRUCKERS: made mirror render texture " + path);
+        return rt;
+    }
+
     static string OutDir()
     {
         string env = System.Environment.GetEnvironmentVariable("TRUCKERS_OUT");
