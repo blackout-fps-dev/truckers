@@ -1182,6 +1182,11 @@ public static class TruckBuild
             return;
         }
 
+        // the mirrors render into their own textures, and a still never runs Update: ask for a
+        // frame from each mirror camera before the cockpit view is captured
+        foreach (TruckMirrors m in Object.FindObjectsByType<TruckMirrors>(FindObjectsSortMode.None))
+            m.RenderOnce();
+
         // frame everything off the rig's real bounds, in world space
         Bounds rigB = RendererBounds(truck);
         if (trailer != null) rigB.Encapsulate(RendererBounds(trailer));
