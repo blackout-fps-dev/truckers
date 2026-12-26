@@ -137,7 +137,7 @@ public class TruckDriver : MonoBehaviour
             for (int j = 0; j < 3 && b != null; j++)
             {
                 Vector3 inward = (hub - b.position).normalized;
-                Aim(b, b.position + inward * 0.035f - Vector3.up * 0.02f);
+                Aim(b, b.position + inward * 0.055f - Vector3.up * 0.03f);
                 b = b.childCount > 0 ? b.GetChild(0) : null;
             }
         }
