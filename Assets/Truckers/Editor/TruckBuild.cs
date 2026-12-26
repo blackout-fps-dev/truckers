@@ -564,21 +564,15 @@ public static class TruckBuild
             li.SaveAndReimport();
         }
         Texture2D leafTex = AssetDatabase.LoadAssetAtPath<Texture2D>(leafPath);
-        Material leafMat = new Material(Shader.Find("Standard"));
+        Shader leafShader = Shader.Find("Truckers/Leaf");
+        if (leafShader == null) leafShader = Shader.Find("Standard");
+        Material leafMat = new Material(leafShader);
         leafMat.name = "LeafCluster";
         leafMat.color = new Color(0.80f, 0.88f, 0.70f);
         leafMat.SetFloat("_Glossiness", 0.18f);
         leafMat.SetFloat("_Metallic", 0f);
         if (leafTex != null) leafMat.mainTexture = leafTex;
-        leafMat.SetFloat("_Cutoff", 0.28f);
-        leafMat.SetOverrideTag("RenderType", "TransparentCutout");
-        leafMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One);
-        leafMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.Zero);
-        leafMat.SetInt("_ZWrite", 1);
-        leafMat.EnableKeyword("_ALPHATEST_ON");
-        leafMat.DisableKeyword("_ALPHABLEND_ON");
-        leafMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-        leafMat.renderQueue = 2450;
+        leafMat.SetFloat("_Cutoff", 0.30f);
 
         string barkPath = "Assets/Truckers/Textures/bark.png";
         TextureImporter bi = AssetImporter.GetAtPath(barkPath) as TextureImporter;
