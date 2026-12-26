@@ -878,8 +878,8 @@ public static class TruckBuild
             td.leftUpLeg = lUp; td.leftLeg = lLow; td.leftFoot = lFoot;
             td.rightUpLeg = rUp; td.rightLeg = rLow; td.rightFoot = rFoot;
             td.wheelPivot = wheelPivot; td.leftGrip = gripL; td.rightGrip = gripR;
-            td.leftFingers = Fingers(drv.transform, "LeftHand");
-            td.rightFingers = Fingers(drv.transform, "RightHand");
+            td.leftFingers = Fingers(drv.transform, "Left");
+            td.rightFingers = Fingers(drv.transform, "Right");
             Debug.Log("TRUCKERS: driver fingers " + td.leftFingers.Length + " / " + td.rightFingers.Length);
             td.SolveNow();
             Debug.Log("TRUCKERS: driver posed, left wrist " + (lHand != null ? lHand.position.ToString() : "-")
@@ -1419,7 +1419,7 @@ public static class TruckBuild
         RenderCamera(chase, outDir + "/still-chase.png", 1280, 720);
 
         // 2. the cab, looking out
-        Transform anchor = GameObject.Find("CockpitAnchor") != null ? GameObject.Find("CockpitAnchor").transform : null;
+        Transform anchor = GameObject.Find("CockpitCameraAnchor") != null ? GameObject.Find("CockpitCameraAnchor").transform : null;
         if (anchor != null)
         {
             cock.transform.position = anchor.position;
