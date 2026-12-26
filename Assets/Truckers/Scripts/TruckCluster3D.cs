@@ -77,10 +77,18 @@ public class TruckCluster3D : MonoBehaviour
         speedNeedle = Dial("speed", new Vector2(width * 0.21f, -height * 0.03f), r, faceSpeedMat, needleMat);
         rpmNeedle = Dial("rpm", new Vector2(-width * 0.21f, -height * 0.03f), r, faceRpmMat, rpmNeedleMat);
 
-        // fuel and temperature, the two small dials either side of the binnacle
-        float sr = height * 0.155f;
-        fuelNeedle = SmallDial("fuel", new Vector2(-width * 0.375f, -height * 0.20f), sr, fuelFace, Mat("FuelNeedle", new Color(0.95f, 0.96f, 0.98f)));
-        tempNeedle = SmallDial("temp", new Vector2(width * 0.375f, -height * 0.20f), sr, tempFace, Mat("TempNeedle", new Color(0.95f, 0.96f, 0.98f)));
+        // fuel and temperature. They used to sit either side of the binnacle, which put them
+        // behind the wheel rim on one side and inside the dash on the other, so nobody could see
+        // them. A pod on the dash to the driver's right is where a truck puts them anyway, and it
+        // is clear of the rim: pushed forward of the dash face so it is not buried in it.
+        float sr = height * 0.16f;
+        float podZ = FaceZ + 0.030f;
+        Vector2 podA = new Vector2(-width * 0.335f, -height * 0.12f);
+        Vector2 podB = new Vector2(-width * 0.335f, -height * 0.62f);
+        Disc(root, "auxPodBackA", podA, sr * 1.42f, panelMat, podZ - 0.004f);
+        Disc(root, "auxPodBackB", podB, sr * 1.42f, panelMat, podZ - 0.004f);
+        fuelNeedle = SmallDial("fuel", podA, sr, fuelFace, Mat("FuelNeedle", new Color(0.95f, 0.96f, 0.98f)), podZ);
+        tempNeedle = SmallDial("temp", podB, sr, tempFace, Mat("TempNeedle", new Color(0.95f, 0.96f, 0.98f)), podZ);
 
         // ---- the top strip: the trip display on the left, the warning lamps on the right ----
         // they sit up here because the steering wheel's hub covers the bottom centre of the
@@ -228,14 +236,15 @@ public class TruckCluster3D : MonoBehaviour
         MakeMesh("housing", root, m, Mat("ClusterHousing", new Color(0.085f, 0.087f, 0.095f)), 0f);
     }
 
-    Transform SmallDial(string name, Vector2 centre, float radius, Texture2D face, Material needleMat)
+    Transform SmallDial(string name, Vector2 centre, float radius, Texture2D face, Material needleMat, float z = FaceZ)
     {
-        Disc(root, name + "Face", centre, radius, TexMat("Cluster" + name + "Face", face), FaceZ);
-        Ring(root, name + "Bezel", centre, radius * 1.04f, radius * 1.18f, bezelMat, BezelZ);
-        Disc(root, name + "Hub", centre, radius * 0.12f, Mat("ClusterHub", new Color(0.12f, 0.12f, 0.13f)), TickZ);
+        float d = z - FaceZ;
+        Disc(root, name + "Face", centre, radius, TexMat("Cluster" + name + "Face", face), z);
+        Ring(root, name + "Bezel", centre, radius * 1.04f, radius * 1.18f, bezelMat, BezelZ + d);
+        Disc(root, name + "Hub", centre, radius * 0.12f, Mat("ClusterHub", new Color(0.12f, 0.12f, 0.13f)), TickZ + d);
         GameObject pivot = new GameObject(name + "Pivot");
         pivot.transform.SetParent(root, false);
-        pivot.transform.localPosition = new Vector3(centre.x, centre.y, NeedleZ);
+        pivot.transform.localPosition = new Vector3(centre.x, centre.y, NeedleZ + d);
         pivot.transform.localRotation = Quaternion.Euler(0f, 0f, -135f);
         GameObject n = Quad(pivot.transform, name + "Needle", Vector2.zero,
             new Vector2(radius * 0.09f, radius * 0.82f), needleMat, 0f, 0f);
@@ -261,7 +270,7 @@ public class TruckCluster3D : MonoBehaviour
         tripTex = new Texture2D(224, 64, TextureFormat.RGBA32, false);
         tripTex.filterMode = FilterMode.Point;
         tripTex.wrapMode = TextureWrapMode.Clamp;
-        DrawTrip("0.0");
+        DrawTrip("0.00");
         tripMat = new Material(Shader.Find("Unlit/Transparent") ?? Shader.Find("Unlit/Texture"));
         tripMat.name = "ClusterTrip";
         if (tripMat.HasProperty("_MainTex")) tripMat.SetTexture("_MainTex", tripTex);
@@ -527,6 +536,8 @@ public class TruckCluster3D : MonoBehaviour
         LampState(1, truck.steer < -0.25f && phase);
         LampState(2, truck.steer > 0.25f && phase);
         LampState(3, !truck.engineOn);
-        DrawTrip(truck.tripKm.ToString("0.0"));
+        // kilometres with one decimal only move every 100 m, so a short drive reads 0.0 forever.
+        // Two decimals below 10 km keeps the display alive; above that the coarse reading is right.
+        DrawTrip(truck.tripKm < 10f ? truck.tripKm.ToString("0.00") : truck.tripKm.ToString("0.0"));
     }
 }
