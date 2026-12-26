@@ -316,7 +316,7 @@ public class TruckCluster3D : MonoBehaviour
             int top = 4, bot = H - 5, mid = H / 2;
             // the corners stay open by the notch g: without it a 0 is a closed box and reads as
             // a square on the device, which is exactly what it did
-            int g = 6;
+            int g = 9;   // a real gap at every junction: at 6 the bars touch and a 0 reads as a box
             if ((bits & 0x01) != 0) Fill(px, W, H, ox + t, top, ox + cell - t, top + t, on);
             if ((bits & 0x02) != 0) Fill(px, W, H, ox + cell - t, top + g, ox + cell, mid - g, on);
             if ((bits & 0x04) != 0) Fill(px, W, H, ox + cell - t, mid + g, ox + cell, bot - g, on);
