@@ -19,7 +19,10 @@ public class TruckVehicle : MonoBehaviour
     public float maxRpm = 2200f;
     public float maxTorque = 2300f;
     public float finalDrive = 3.08f;
-    public float[] gearRatios = { 12.5f, 9.4f, 7.1f, 5.4f, 4.2f, 3.3f, 2.6f, 2.05f, 1.62f, 1.28f, 1.0f, 0.78f };
+    // six forward gears and reverse, which is what the lever in the cab has gates for. The
+    // spread is a loaded artic's: a crawler first and a direct top, so 90 km/h sits near
+    // 1900 rpm instead of pegging the needle.
+    public float[] gearRatios = { 9.0f, 6.4f, 4.6f, 3.3f, 2.3f, 1.28f };
     public bool automatic = false;
     public float shiftTime = 0.55f;
 
@@ -42,6 +45,8 @@ public class TruckVehicle : MonoBehaviour
     public float steer { get; set; }
     public bool handbrake { get; set; }
     public float wheelSpin { get; private set; }   // 0..1 slip, for tyre sound
+    public float engineTemp { get; private set; }  // degrees C, for the temperature gauge
+    public float tripKm { get; private set; }      // distance since the engine was started
 
     Rigidbody rb;
     float shiftTimer;
@@ -105,6 +110,15 @@ public class TruckVehicle : MonoBehaviour
         }
     }
 
+    // the lever in the cab names its gate, so it sets the gear instead of stepping it
+    public void SetGear(int g)
+    {
+        g = Mathf.Clamp(g, -1, gearCount);
+        if (g == gear) return;
+        gear = g;
+        shiftTimer = shiftTime;
+    }
+
     public void SetNeutral()
     {
         if (shiftTimer > 0f) return;
@@ -153,11 +167,17 @@ public class TruckVehicle : MonoBehaviour
         rpmSmooth = Mathf.Lerp(rpmSmooth, engineRpm, 1f - Mathf.Exp(-8f * dt));
 
         // ---- automatic gearbox ----
-        if (engineOn && automatic && shiftTimer <= 0f && gear > 0)
+        if (engineOn && automatic && shiftTimer <= 0f)
         {
-            float shiftUpRpm = maxRpm * 0.86f, shiftDownRpm = maxRpm * 0.42f;
-            if (rpmSmooth > shiftUpRpm && gear < gearCount) { gear++; shiftTimer = shiftTime; }
-            else if (rpmSmooth < shiftDownRpm && gear > 1) { gear--; shiftTimer = shiftTime; }
+            // build 58 sat in neutral with the throttle down because this block only ran for
+            // gear > 0: an automatic box has to pull away out of N on its own
+            if (gear == 0 && throttle > 0.05f) { gear = 1; shiftTimer = shiftTime; }
+            else if (gear > 0)
+            {
+                float shiftUpRpm = maxRpm * 0.86f, shiftDownRpm = maxRpm * 0.42f;
+                if (rpmSmooth > shiftUpRpm && gear < gearCount) { gear++; shiftTimer = shiftTime; }
+                else if (rpmSmooth < shiftDownRpm && gear > 1) { gear--; shiftTimer = shiftTime; }
+            }
         }
 
         // ---- torque ----
@@ -269,6 +289,12 @@ public class TruckVehicle : MonoBehaviour
             fuel = Mathf.Max(0f, fuel - burn);
             if (fuel <= 0f) StopEngine();
         }
+
+        // ---- coolant temperature and the trip meter ----
+        float load = maxTorque > 0f ? Mathf.Clamp01(engineTorque / maxTorque) : 0f;
+        float warm = engineOn ? 78f + 24f * load + 8f * Mathf.Clamp01(speedKmh / Mathf.Max(1f, maxSpeedKmh)) : 30f;
+        engineTemp = Mathf.MoveTowards(engineTemp, warm, dt * (engineOn ? 5f : 1.4f));
+        tripKm += Mathf.Abs(speedKmh) * dt / 3600f;
 
         if (driveWheels != null && driveWheels.Length > 0 && driveWheels[0] != null)
         {
