@@ -1099,15 +1099,19 @@ public static class TruckBuild
         hud.brakeSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Truckers/Textures/ui-brake.png");
         if (hud.glassSprite == null) Debug.Log("TRUCKERS: ui-glass.png did not load as a sprite");
 
-        // ---- the mirrors, and the gear lever the manual box needs ----
-        GameObject mirrorsGo = new GameObject("Mirrors");
-        mirrorsGo.transform.SetParent(truckRoot.transform, false);
-        TruckMirrors mirrors = mirrorsGo.AddComponent<TruckMirrors>();
-        mirrors.eye = anchor.transform;
-        mirrors.rig = camRig;
-        mirrors.leftRT = MirrorRT("Assets/Truckers/Textures/mirror-left.renderTexture");
-        mirrors.rightRT = MirrorRT("Assets/Truckers/Textures/mirror-right.renderTexture");
-        mirrors.Build();
+        // ---- the gear lever the manual box needs ----
+        // The mirrors are held back: five builds in, the RenderTexture still comes out as a flat
+        // dark plate at the edge of the frame, and a black rectangle in the windscreen is worse
+        // than no mirror at all. TruckMirrors.cs stays in the project with the diagnosis, and the
+        // cab view ships clean until there is a mechanism that actually reflects.
+        // GameObject mirrorsGo = new GameObject("Mirrors");
+        // mirrorsGo.transform.SetParent(truckRoot.transform, false);
+        // TruckMirrors mirrors = mirrorsGo.AddComponent<TruckMirrors>();
+        // mirrors.eye = anchor.transform;
+        // mirrors.rig = camRig;
+        // mirrors.leftRT = MirrorRT("Assets/Truckers/Textures/mirror-left.renderTexture");
+        // mirrors.rightRT = MirrorRT("Assets/Truckers/Textures/mirror-right.renderTexture");
+        // mirrors.Build();
 
         GameObject leverGo = new GameObject("GearLever");
         leverGo.transform.SetParent(truckRoot.transform, false);
