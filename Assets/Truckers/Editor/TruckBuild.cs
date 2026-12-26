@@ -921,8 +921,10 @@ public static class TruckBuild
             }
             wheelPivot = pivotGo.transform;
             Vector3 rightW = Vector3.Cross(normal, up).normalized;
-            gripL = RimGrip(pivotGo.transform, wc - rightW * (0.97f * fitR) + up * (0.18f * fitR), "GripL");
-            gripR = RimGrip(pivotGo.transform, wc + rightW * (0.97f * fitR) + up * (0.18f * fitR), "GripR");
+            // four and eight o'clock, not ten and two: the rim is tilted toward the driver, so the
+            // lower rim is the part a seated arm can actually reach without straightening out
+            gripL = RimGrip(pivotGo.transform, wc - rightW * (0.74f * fitR) - up * (0.67f * fitR), "GripL");
+            gripR = RimGrip(pivotGo.transform, wc + rightW * (0.74f * fitR) - up * (0.67f * fitR), "GripR");
             Debug.Log("TRUCKERS: wheel pivot " + wc + " radius " + fitR + " parts moved " + moved
                 + " normal " + normal + " up " + up);
         }
@@ -966,9 +968,10 @@ public static class TruckBuild
 
             if (hips != null)
             {
-                // The Vanguard rig is bulkier than the model this offset was tuned on: sit him a
-                // hand further back and lower, or his chest fills the driver's own view.
-                Vector3 seat = new Vector3(camEye.x, camEye.y - 0.66f, camEye.z - 0.24f);
+                // The armoured rig put its shoulders in the middle of the driver's own view, so the
+                // driver is the slimmer civilian rig again: hips just behind the eye, shoulders
+                // below the line of sight, hands free to reach the rim.
+                Vector3 seat = new Vector3(camEye.x, camEye.y - 0.60f, camEye.z - 0.12f);
                 drv.transform.position += seat - hips.position;
                 Debug.Log("TRUCKERS: driver hips " + hips.position + " seat " + seat
                     + " height " + AllBounds(drv).size.y);
