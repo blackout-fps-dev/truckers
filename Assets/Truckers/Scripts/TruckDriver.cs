@@ -106,6 +106,19 @@ public class TruckDriver : MonoBehaviour
         // when the wheel is turned
         Vector3 down = wheelPivot != null ? -wheelPivot.up : Vector3.down;
         Aim(hand, hand.position + down * 0.11f - grip.forward * 0.03f);
+        // roll the wrist so the palm turns onto the wheel instead of lying open under it
+        Vector3 hub = wheelPivot != null ? wheelPivot.position : grip.position;
+        Vector3 fwd = hand.forward;
+        Vector3 toHub = Vector3.ProjectOnPlane(hub - hand.position, fwd);
+        if (toHub.sqrMagnitude > 1e-5f)
+        {
+            Vector3 cur = Vector3.ProjectOnPlane(hand.up, fwd);
+            if (cur.sqrMagnitude > 1e-5f)
+            {
+                float ang = Vector3.SignedAngle(cur.normalized, toHub.normalized, fwd);
+                hand.rotation = Quaternion.AngleAxis(ang, fwd) * hand.rotation;
+            }
+        }
         Transform[] fingers = grip == leftGrip ? leftFingers : rightFingers;
         Curl(fingers, grip);
     }
